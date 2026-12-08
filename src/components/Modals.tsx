@@ -69,6 +69,85 @@ export function AddTextModal({
   );
 }
 
+function sanitizePriceInput(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+}
+
+/* ---------- Add Flavor Modal (with optional per-flavor price) ---------- */
+interface AddFlavorModalProps {
+  defaultBrandPrice: string;
+  onConfirm: (flavor: string, priceOverride: string) => void;
+  onClose: () => void;
+}
+
+export function AddFlavorModal({
+  defaultBrandPrice,
+  onConfirm,
+  onClose,
+}: AddFlavorModalProps) {
+  const [flavor, setFlavor] = useState('');
+  const [priceOverride, setPriceOverride] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = flavor.trim();
+    if (!trimmed) return;
+    onConfirm(trimmed, priceOverride.trim());
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h2 className="modal-title">เพิ่มรสชาติใหม่</h2>
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
+            <X size={18} />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label className="form-field-label">ชื่อรสชาติ</label>
+            <input
+              type="text"
+              className="text-input"
+              placeholder="เช่น รสหม่าล่า, รสจาจังมยอน..."
+              value={flavor}
+              onChange={(e) => setFlavor(e.target.value)}
+              autoFocus
+            />
+          </div>
+          <div className="form-field">
+            <label className="form-field-label">
+              ราคาเฉพาะรสนี้ (เว้นว่าง = ใช้ราคาแบรนด์{defaultBrandPrice ? ` ${defaultBrandPrice} บาท` : ''})
+            </label>
+            <div className="price-input-wrap">
+              <input
+                type="text"
+                inputMode="decimal"
+                className="price-input"
+                placeholder={defaultBrandPrice || '0'}
+                value={priceOverride}
+                onChange={(e) => setPriceOverride(sanitizePriceInput(e.target.value))}
+              />
+              <span className="price-unit">บาท</span>
+            </div>
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              ยกเลิก
+            </button>
+            <button type="submit" className="btn-primary" disabled={!flavor.trim()}>
+              เพิ่มรสชาติ
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Project Settings Modal ---------- */
 interface ProjectSettingsModalProps {
   config: ProjectConfig;
@@ -87,7 +166,11 @@ export function ProjectSettingsModal({
   const [price, setPrice] = useState(config.price);
   const [originCountry, setOriginCountry] = useState(config.originCountry);
   const [flavors, setFlavors] = useState<string[]>(config.flavors);
+  const [flavorPrices, setFlavorPrices] = useState<Record<string, string>>(
+    () => ({ ...(config.flavorPrices ?? {}) })
+  );
   const [newFlavor, setNewFlavor] = useState('');
+  const [newFlavorPrice, setNewFlavorPrice] = useState('');
   const [countries, setCountries] = useState<string[]>(config.countries);
   const [newCountry, setNewCountry] = useState('');
   const [quickTags, setQuickTags] = useState<string[]>(config.quickTags);
@@ -96,16 +179,43 @@ export function ProjectSettingsModal({
   );
 
   const handlePriceChange = (raw: string) => {
-    const cleaned = raw.replace(/[^0-9.]/g, '');
-    const parts = cleaned.split('.');
-    setPrice(parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned);
+    setPrice(sanitizePriceInput(raw));
   };
 
   const handleAddFlavor = () => {
     const trimmed = newFlavor.trim();
-    if (!trimmed || flavors.includes(trimmed)) return;
-    setFlavors([...flavors, trimmed]);
+    if (!trimmed) return;
+    if (!flavors.includes(trimmed)) {
+      setFlavors([...flavors, trimmed]);
+    }
+    const cleanedPrice = newFlavorPrice.trim();
+    if (cleanedPrice) {
+      setFlavorPrices((prev) => ({ ...prev, [trimmed]: cleanedPrice }));
+    }
     setNewFlavor('');
+    setNewFlavorPrice('');
+  };
+
+  const handleRemoveFlavor = (flavorName: string) => {
+    setFlavors(flavors.filter((x) => x !== flavorName));
+    setFlavorPrices((prev) => {
+      const next = { ...prev };
+      delete next[flavorName];
+      return next;
+    });
+  };
+
+  const handleFlavorPriceChange = (flavorName: string, raw: string) => {
+    const cleaned = sanitizePriceInput(raw);
+    setFlavorPrices((prev) => {
+      const next = { ...prev };
+      if (cleaned) {
+        next[flavorName] = cleaned;
+      } else {
+        delete next[flavorName];
+      }
+      return next;
+    });
   };
 
   const handleAddCountry = () => {
@@ -120,6 +230,12 @@ export function ProjectSettingsModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const finalFlavors = flavors.length > 0 ? flavors : config.flavors;
+    const prunedPrices: Record<string, string> = {};
+    for (const f of finalFlavors) {
+      const p = flavorPrices[f]?.trim();
+      if (p) prunedPrices[f] = p;
+    }
     onSave({
       ...config,
       projectName: projectName.trim() || 'สรุปผลการชิมสินค้า',
@@ -127,7 +243,8 @@ export function ProjectSettingsModal({
       brand: brand.trim(),
       price: price.trim(),
       originCountry,
-      flavors: flavors.length > 0 ? flavors : config.flavors,
+      flavors: finalFlavors,
+      flavorPrices: prunedPrices,
       countries: countries.length > 0 ? countries : config.countries,
       quickTags,
       includePreferenceInExcel: includePref,
@@ -168,7 +285,7 @@ export function ProjectSettingsModal({
 
           <div className="brand-price-row">
             <div>
-              <label className="form-field-label">ชื่อแบรนด์สินค้า</label>
+              <label className="form-field-label">ชื่อแบรนด์หลักในรอบนี้</label>
               <input
                 type="text"
                 className="compact-input"
@@ -178,7 +295,7 @@ export function ProjectSettingsModal({
               />
             </div>
             <div>
-              <label className="form-field-label">ราคาสินค้า</label>
+              <label className="form-field-label">ราคาเริ่มต้นแบรนด์</label>
               <div className="price-input-wrap">
                 <input
                   type="text"
@@ -255,11 +372,14 @@ export function ProjectSettingsModal({
           </div>
 
           <div className="form-field">
-            <label className="form-field-label">จัดการรายการรสชาติ</label>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <label className="form-field-label">
+              รายการรสชาติในแบรนด์นี้ (ปรับราคาแยกรสได้)
+            </label>
+            <div style={{ display: 'flex', gap: 6 }}>
               <input
                 type="text"
-                className="text-input"
+                className="compact-input"
+                style={{ flex: 1 }}
                 placeholder="เพิ่มรสชาติใหม่..."
                 value={newFlavor}
                 onChange={(e) => setNewFlavor(e.target.value)}
@@ -270,30 +390,63 @@ export function ProjectSettingsModal({
                   }
                 }}
               />
+              <div className="inline-price-box" style={{ width: 88 }}>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="inline-price-input"
+                  style={{ height: 44, borderRadius: 11 }}
+                  placeholder={price || 'ราคา'}
+                  value={newFlavorPrice}
+                  onChange={(e) => setNewFlavorPrice(sanitizePriceInput(e.target.value))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddFlavor();
+                    }
+                  }}
+                />
+                <span className="inline-price-unit">฿</span>
+              </div>
               <button
                 type="button"
                 className="btn-primary"
-                style={{ padding: '0 16px', flexShrink: 0 }}
+                style={{ minHeight: 44, padding: '0 14px', flexShrink: 0, borderRadius: 11 }}
                 onClick={handleAddFlavor}
+                aria-label="เพิ่มรสชาติ"
               >
                 <Plus size={18} />
               </button>
             </div>
-            <div className="manage-list">
+            <div className="flavor-price-list">
               {flavors.map((f) => (
-                <span key={f} className="manage-chip">
-                  <span>{f}</span>
-                  {flavors.length > 1 && (
-                    <button
-                      type="button"
-                      className="manage-chip-del"
-                      onClick={() => setFlavors(flavors.filter((x) => x !== f))}
-                      aria-label={`ลบรสชาติ ${f}`}
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </span>
+                <div key={f} className="flavor-price-row">
+                  <span className="flavor-price-name">{f}</span>
+                  <div className="flavor-price-controls">
+                    <div className="inline-price-box">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        className="inline-price-input"
+                        placeholder={price || '-'}
+                        value={flavorPrices[f] ?? ''}
+                        onChange={(e) => handleFlavorPriceChange(f, e.target.value)}
+                        aria-label={`ราคา ${f}`}
+                      />
+                      <span className="inline-price-unit">฿</span>
+                    </div>
+                    {flavors.length > 1 && (
+                      <button
+                        type="button"
+                        className="manage-chip-del"
+                        onClick={() => handleRemoveFlavor(f)}
+                        aria-label={`ลบรสชาติ ${f}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           </div>

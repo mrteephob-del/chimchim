@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -11,14 +11,17 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { getTastedFlavorsForTaster } from '../db/storage';
 import {
   AGE_RANGES,
+  getEffectiveFlavorPrice,
   type AgeRange,
   type Gender,
   type Preference,
   type ProjectConfig,
   type PurchaseDecision,
   type RecentTaster,
+  type TasteRecord,
 } from '../types';
 
 export interface EntryFormPayload {
@@ -29,10 +32,12 @@ export interface EntryFormPayload {
   preference: Preference;
   decision: PurchaseDecision;
   reason: string;
+  autoAdvance: boolean;
 }
 
 interface EntryFormProps {
   config: ProjectConfig;
+  records: TasteRecord[];
   recentTasters: RecentTaster[];
   selectedFlavor: string;
   onSelectFlavor: (flavor: string) => void;
@@ -45,6 +50,7 @@ interface EntryFormProps {
 
 export function EntryForm({
   config,
+  records,
   recentTasters,
   selectedFlavor,
   onSelectFlavor,
@@ -64,6 +70,17 @@ export function EntryForm({
   const [missingSection, setMissingSection] = useState<string | null>(null);
 
   const hasProductMeta = Boolean(config.brand || config.originCountry || config.price);
+  const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
+
+  const tastedFlavors = useMemo(
+    () => getTastedFlavorsForTaster(records, tasterName),
+    [records, tasterName]
+  );
+
+  const tastedInConfiguredCount = useMemo(
+    () => config.flavors.filter((f) => tastedFlavors.has(f)).length,
+    [config.flavors, tastedFlavors]
+  );
 
   const handleSelectRecent = (taster: RecentTaster) => {
     setTasterName(taster.name);
@@ -126,9 +143,10 @@ export function EntryForm({
       preference,
       decision,
       reason: reason.trim(),
+      autoAdvance: pinTaster,
     });
 
-    // Clear only reason, decision, and preference — keep active flavor selected
+    // Clear only reason, decision, and preference
     setReason('');
     setDecision('');
     setPreference('');
@@ -145,7 +163,7 @@ export function EntryForm({
       }}
       style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
-      {/* Active Sample Strip: Brand/Country/Price summary (opens Settings) + quick Flavor chips */}
+      {/* Active Brand & Multi-Flavor Bar */}
       <section className={`section-card sample-strip-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}>
         <div className="sample-strip-top">
           <div className="product-bar-summary">
@@ -155,12 +173,17 @@ export function EntryForm({
                 {config.originCountry && (
                   <span className="product-summary-pill">{config.originCountry}</span>
                 )}
-                {config.price && (
+                {!config.brand && !config.originCountry && config.price && (
                   <span className="product-summary-pill price">{config.price} บาท</span>
                 )}
               </>
             ) : (
-              <span className="product-summary-empty">ยังไม่ได้ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
+              <span className="product-summary-empty">ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
+            )}
+            {tasterName.trim() && tastedInConfiguredCount > 0 && (
+              <span className="taster-progress-pill">
+                ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length} รส
+              </span>
             )}
           </div>
           <button
@@ -176,18 +199,25 @@ export function EntryForm({
         <div className="chips-grid">
           {config.flavors.map((flavor) => {
             const active = selectedFlavor === flavor;
+            const tasted = tastedFlavors.has(flavor);
+            const flavorPrice = getEffectiveFlavorPrice(config, flavor);
             return (
               <button
                 key={flavor}
                 type="button"
-                className={`flavor-chip ${active ? 'selected' : ''}`}
+                className={`flavor-chip ${active ? 'selected' : ''} ${tasted ? 'tasted' : ''}`}
                 onClick={() => {
                   onSelectFlavor(flavor);
                   if (missingSection === 'flavor') setMissingSection(null);
                 }}
               >
-                {active && <Check size={14} strokeWidth={2.8} />}
+                {active ? (
+                  <Check size={14} strokeWidth={2.8} />
+                ) : tasted ? (
+                  <span className="tasted-dot" title="ผู้ชิมคนนี้ชิมรสนี้แล้ว" />
+                ) : null}
                 <span>{flavor}</span>
+                {flavorPrice && <span className="flavor-chip-price">{flavorPrice}฿</span>}
               </button>
             );
           })}
@@ -213,10 +243,10 @@ export function EntryForm({
             type="button"
             className={`pin-taster-btn ${pinTaster ? 'active' : ''}`}
             onClick={() => setPinTaster((prev) => !prev)}
-            title="คงชื่อผู้ชิมไว้หลังบันทึก (เหมาะสำหรับชิมหลายรสต่อเนื่อง)"
+            title="คงชื่อผู้ชิมและเลื่อนไปรสชาติถัดไปที่ยังไม่ชิมอัตโนมัติหลังบันทึก"
           >
             <Pin size={12} />
-            <span>{pinTaster ? 'คงชื่อไว้' : 'ชิมหลายรส?'}</span>
+            <span>{pinTaster ? 'ชิมหลายรส · เลื่อนรสอัตโนมัติ' : 'ชิมหลายรส?'}</span>
           </button>
         </div>
 
@@ -412,7 +442,12 @@ export function EntryForm({
             <span className="step-num">4</span>
             <span className="section-label">การตัดสินใจซื้อ</span>
           </div>
-          {config.price && <span className="section-sub">ราคา {config.price} บาท</span>}
+          {(selectedFlavor || activeFlavorPrice) && (
+            <span className="section-sub">
+              {selectedFlavor}
+              {activeFlavorPrice ? ` · ${activeFlavorPrice} บาท` : ''}
+            </span>
+          )}
         </div>
 
         <div className="decision-grid">

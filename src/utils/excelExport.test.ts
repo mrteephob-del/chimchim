@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import XLSX from 'xlsx-js-style';
-import { computeFlavorSummary, getRecentTasters } from '../db/storage';
-import { createDefaultConfig, type ProjectConfig, type TasteRecord } from '../types';
+import {
+  computeFlavorSummary,
+  findNextUntastedFlavor,
+  getRecentTasters,
+  getTastedFlavorsForTaster,
+} from '../db/storage';
+import {
+  createDefaultConfig,
+  getEffectiveFlavorPrice,
+  type ProjectConfig,
+  type TasteRecord,
+} from '../types';
 import {
   buildTasteTestWorkbook,
   EXCEL_SHEET_NAME,
@@ -165,5 +175,32 @@ describe('storage helpers', () => {
       totalCount: 3,
     });
     expect(summary[0].buyPercent).toBeCloseTo(2 / 3);
+  });
+
+  it('resolves per-flavor price overrides with fallback to brand default price', () => {
+    const cfg: ProjectConfig = {
+      ...createDefaultConfig(),
+      price: '45',
+      flavorPrices: { รสชีส: '52' },
+    };
+    expect(getEffectiveFlavorPrice(cfg, 'รสชีส')).toBe('52');
+    expect(getEffectiveFlavorPrice(cfg, 'รสดั้งเดิม')).toBe('45');
+  });
+
+  it('tracks tasted flavors per taster and advances to the next untasted flavor', () => {
+    const flavors = ['รสเผ็ดเกาหลี', 'รสดั้งเดิม', 'รสชีส'];
+    const records: TasteRecord[] = [
+      makeRecord({ id: '1', tasterName: 'พี่โม', flavor: 'รสเผ็ดเกาหลี' }),
+      makeRecord({ id: '2', tasterName: 'จิน', flavor: 'รสชีส' }),
+    ];
+    const tastedMo = getTastedFlavorsForTaster(records, 'พี่โม');
+    expect(Array.from(tastedMo)).toEqual(['รสเผ็ดเกาหลี']);
+    expect(findNextUntastedFlavor(flavors, 'รสเผ็ดเกาหลี', tastedMo)).toBe('รสดั้งเดิม');
+
+    tastedMo.add('รสดั้งเดิม');
+    expect(findNextUntastedFlavor(flavors, 'รสดั้งเดิม', tastedMo)).toBe('รสชีส');
+
+    tastedMo.add('รสชีส');
+    expect(findNextUntastedFlavor(flavors, 'รสชีส', tastedMo)).toBeNull();
   });
 });

@@ -334,6 +334,37 @@ export function computeFlavorSummary(
   });
 }
 
+export function getTastedFlavorsForTaster(
+  records: TasteRecord[],
+  tasterName: string
+): Set<string> {
+  const normalized = tasterName.trim().toLowerCase();
+  const tasted = new Set<string>();
+  if (!normalized) return tasted;
+  for (const r of records) {
+    if (r.tasterName.trim().toLowerCase() === normalized) {
+      tasted.add(r.flavor);
+    }
+  }
+  return tasted;
+}
+
+export function findNextUntastedFlavor(
+  flavors: string[],
+  currentFlavor: string,
+  tastedFlavors: Set<string>
+): string | null {
+  if (flavors.length === 0) return null;
+  const startIdx = Math.max(0, flavors.indexOf(currentFlavor));
+  for (let offset = 1; offset <= flavors.length; offset++) {
+    const candidate = flavors[(startIdx + offset) % flavors.length];
+    if (!tastedFlavors.has(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 export function generateId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();

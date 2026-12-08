@@ -32,8 +32,9 @@ export interface ProjectConfig {
   testDate: string; // YYYY-MM-DD
   brand: string;
   originCountry: string;
-  price: string;
+  price: string; // default brand price
   flavors: string[];
+  flavorPrices: Record<string, string>; // optional per-flavor price override
   countries: string[];
   quickTags: string[];
   showPreferenceField: boolean;
@@ -91,6 +92,12 @@ export function getTodayISO(): string {
   return `${year}-${month}-${day}`;
 }
 
+export function getEffectiveFlavorPrice(config: ProjectConfig, flavor: string): string {
+  const override = config.flavorPrices?.[flavor]?.trim();
+  if (override) return override;
+  return config.price?.trim() ?? '';
+}
+
 export function createDefaultConfig(): ProjectConfig {
   return {
     projectName: 'สรุปผลการชิมบะหมี่พาลโด',
@@ -99,6 +106,7 @@ export function createDefaultConfig(): ProjectConfig {
     originCountry: '',
     price: '',
     flavors: [...DEFAULT_FLAVORS],
+    flavorPrices: {},
     countries: [...DEFAULT_COUNTRIES],
     quickTags: [...DEFAULT_QUICK_TAGS],
     showPreferenceField: true,

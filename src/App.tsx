@@ -3,6 +3,7 @@ import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { EntryForm, type EntryFormPayload } from './components/EntryForm';
 import { Header } from './components/Header';
 import {
+  AddFlavorModal,
   AddTextModal,
   ConfirmClearModal,
   EditRecordModal,
@@ -14,15 +15,21 @@ import {
   clearAllRecords,
   computeFlavorSummary,
   deleteRecord,
+  findNextUntastedFlavor,
   generateId,
   getRecentTasters,
+  getTastedFlavorsForTaster,
   loadConfig,
   loadInitialSnapshot,
   loadRecords,
   saveConfig,
   saveRecord,
 } from './db/storage';
-import { type ProjectConfig, type TasteRecord } from './types';
+import {
+  getEffectiveFlavorPrice,
+  type ProjectConfig,
+  type TasteRecord,
+} from './types';
 import { exportTasteTestExcel } from './utils/excelExport';
 
 export default function App() {
@@ -54,7 +61,7 @@ export default function App() {
       setToast({ id: Date.now(), message, tone, undoRecordId });
       toastTimerRef.current = window.setTimeout(() => {
         setToast(null);
-      }, undoRecordId ? 3600 : 2500);
+      }, undoRecordId ? 3800 : 2500);
     },
     []
   );
@@ -89,12 +96,13 @@ export default function App() {
   const handleAddRecord = useCallback(
     async (payload: EntryFormPayload) => {
       const now = Date.now();
+      const effectivePrice = getEffectiveFlavorPrice(config, payload.flavor);
       const newRecord: TasteRecord = {
         id: generateId(),
         flavor: payload.flavor,
         brand: config.brand,
         originCountry: config.originCountry,
-        price: config.price,
+        price: effectivePrice,
         gender: payload.gender,
         ageRange: payload.ageRange,
         tasterName: payload.tasterName,
@@ -104,8 +112,10 @@ export default function App() {
         createdAt: now,
         updatedAt: now,
       };
-      setRecords((prev) => [newRecord, ...prev]);
+      const nextRecords = [newRecord, ...records];
+      setRecords(nextRecords);
       await saveRecord(newRecord);
+
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         try {
           navigator.vibrate(15);
@@ -113,13 +123,33 @@ export default function App() {
           // Ignore unsupported vibrate
         }
       }
-      showToast(
-        `บันทึกแล้ว: ${payload.tasterName} — ${payload.flavor} (${payload.decision})`,
-        'success',
-        newRecord.id
-      );
+
+      if (payload.autoAdvance) {
+        const tasted = getTastedFlavorsForTaster(nextRecords, payload.tasterName);
+        const nextFlavor = findNextUntastedFlavor(config.flavors, payload.flavor, tasted);
+        if (nextFlavor) {
+          setSelectedFlavor(nextFlavor);
+          showToast(
+            `บันทึก ${payload.flavor} แล้ว → เลื่อนไป "${nextFlavor}"`,
+            'success',
+            newRecord.id
+          );
+        } else {
+          showToast(
+            `บันทึกแล้ว! ${payload.tasterName} ชิมครบทั้ง ${config.flavors.length} รสชาติแล้ว`,
+            'success',
+            newRecord.id
+          );
+        }
+      } else {
+        showToast(
+          `บันทึกแล้ว: ${payload.tasterName} — ${payload.flavor} (${payload.decision})`,
+          'success',
+          newRecord.id
+        );
+      }
     },
-    [config.brand, config.originCountry, config.price, showToast]
+    [config, records, showToast]
   );
 
   const handleUndoRecord = useCallback(
@@ -158,15 +188,25 @@ export default function App() {
   }, [showToast]);
 
   const handleAddFlavor = useCallback(
-    async (flavorName: string) => {
-      const exists = config.flavors.includes(flavorName);
-      if (!exists) {
-        const next = { ...config, flavors: [...config.flavors, flavorName] };
-        await persistConfig(next);
+    async (flavorName: string, priceOverride: string) => {
+      const nextFlavors = config.flavors.includes(flavorName)
+        ? config.flavors
+        : [...config.flavors, flavorName];
+      const nextFlavorPrices = { ...(config.flavorPrices ?? {}) };
+      if (priceOverride) {
+        nextFlavorPrices[flavorName] = priceOverride;
       }
+      await persistConfig({
+        ...config,
+        flavors: nextFlavors,
+        flavorPrices: nextFlavorPrices,
+      });
       setSelectedFlavor(flavorName);
       setShowAddFlavor(false);
-      showToast(`เพิ่มรสชาติ "${flavorName}" แล้ว`, 'success');
+      showToast(
+        `เพิ่มรสชาติ "${flavorName}"${priceOverride ? ` (${priceOverride} บาท)` : ''} แล้ว`,
+        'success'
+      );
     },
     [config, persistConfig, showToast]
   );
@@ -222,6 +262,7 @@ export default function App() {
         {activeTab === 'entry' ? (
           <EntryForm
             config={config}
+            records={records}
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
             onSelectFlavor={setSelectedFlavor}
@@ -259,10 +300,8 @@ export default function App() {
       )}
 
       {showAddFlavor && (
-        <AddTextModal
-          title="เพิ่มรสชาติ / สินค้าใหม่"
-          placeholder="เช่น รสหม่าล่า, รสคาโบนาร่า..."
-          submitLabel="เพิ่มรสชาติ"
+        <AddFlavorModal
+          defaultBrandPrice={config.price}
           onConfirm={handleAddFlavor}
           onClose={() => setShowAddFlavor(false)}
         />
