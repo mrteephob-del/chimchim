@@ -1,10 +1,23 @@
-import { Calendar, FileSpreadsheet, Pencil, Utensils } from 'lucide-react';
+import {
+  Calendar,
+  FileSpreadsheet,
+  Moon,
+  Pencil,
+  Sun,
+  Utensils,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { ProjectConfig } from '../types';
 import { formatDateThaiDisplay } from '../utils/dateFormat';
 
 interface HeaderProps {
   config: ProjectConfig;
   recordCount: number;
+  darkMode: boolean;
+  soundOn: boolean;
+  onToggleDarkMode: () => void;
+  onToggleSound: () => void;
   onEditProject: () => void;
   onExportExcel: () => void;
 }
@@ -12,6 +25,10 @@ interface HeaderProps {
 export function Header({
   config,
   recordCount,
+  darkMode,
+  soundOn,
+  onToggleDarkMode,
+  onToggleSound,
   onEditProject,
   onExportExcel,
 }: HeaderProps) {
@@ -39,24 +56,46 @@ export function Header({
               </span>
               <span className="offline-badge">
                 <span className="offline-dot" />
-                ออฟไลน์ 100%
+                ออฟไลน์
               </span>
             </div>
           </div>
         </button>
 
-        <button
-          type="button"
-          className="export-btn"
-          onClick={onExportExcel}
-          aria-label="ส่งออกไฟล์ Excel"
-        >
-          <FileSpreadsheet size={18} />
-          <span>Export Excel</span>
-          <span key={recordCount} className="export-count-badge">
-            {recordCount}
-          </span>
-        </button>
+        <div className="header-right-tools">
+          <button
+            type="button"
+            className={`header-tool-btn ${soundOn ? 'active' : ''}`}
+            onClick={onToggleSound}
+            aria-label={soundOn ? 'ปิดเสียงเอฟเฟกต์' : 'เปิดเสียงเอฟเฟกต์'}
+            title={soundOn ? 'ปิดเสียง' : 'เปิดเสียง'}
+          >
+            {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+
+          <button
+            type="button"
+            className={`header-tool-btn ${darkMode ? 'active' : ''}`}
+            onClick={onToggleDarkMode}
+            aria-label={darkMode ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดกลางคืน'}
+            title={darkMode ? 'โหมดสว่าง' : 'โหมดกลางคืน'}
+          >
+            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+
+          <button
+            type="button"
+            className="export-btn ripple-btn"
+            onClick={onExportExcel}
+            aria-label="ส่งออกไฟล์ Excel"
+          >
+            <FileSpreadsheet size={17} />
+            <span className="export-btn-label">Excel</span>
+            <span key={recordCount} className="export-count-badge">
+              {recordCount}
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { getTastedFlavorsForTaster } from '../db/storage';
+import { playBuy, playNoBuy, playTap } from '../utils/sound';
 import {
   AGE_RANGES,
   getEffectiveFlavorPrice,
@@ -127,6 +128,7 @@ export function EntryForm({
   };
 
   const handleSelectRecent = (taster: RecentTaster) => {
+    playTap();
     setTasterName(taster.name);
     setGender(taster.gender);
     if (taster.ageRange) {
@@ -144,6 +146,7 @@ export function EntryForm({
   };
 
   const handleToggleQuickTag = (tag: string) => {
+    playTap();
     const parts = reason
       .split(',')
       .map((s) => s.trim())
@@ -249,6 +252,7 @@ export function EntryForm({
                 type="button"
                 className={`flavor-chip ${active ? 'selected' : ''} ${tasted ? 'tasted' : ''}`}
                 onClick={() => {
+                  playTap();
                   onSelectFlavor(flavor);
                   if (missingSection === 'flavor') setMissingSection(null);
                 }}
@@ -289,7 +293,10 @@ export function EntryForm({
           <button
             type="button"
             className={`pin-taster-btn ${pinTaster ? 'active' : ''}`}
-            onClick={() => setPinTaster((prev) => !prev)}
+            onClick={() => {
+              playTap();
+              setPinTaster((prev) => !prev);
+            }}
             title="คงชื่อผู้ชิมและเลื่อนไปรสชาติถัดไปที่ยังไม่ชิมอัตโนมัติหลังบันทึก"
           >
             <Pin size={12} />
@@ -335,6 +342,7 @@ export function EntryForm({
               type="button"
               className={`gender-pill-btn ${gender === 'ช' ? 'selected-male' : ''}`}
               onClick={() => {
+                playTap();
                 setGender('ช');
                 if (missingSection === 'person') setMissingSection(null);
               }}
@@ -346,6 +354,7 @@ export function EntryForm({
               type="button"
               className={`gender-pill-btn ${gender === 'ญ' ? 'selected-female' : ''}`}
               onClick={() => {
+                playTap();
                 setGender('ญ');
                 if (missingSection === 'person') setMissingSection(null);
               }}
@@ -390,7 +399,10 @@ export function EntryForm({
                   key={range}
                   type="button"
                   className={`age-btn ${active ? 'selected' : ''}`}
-                  onClick={() => setAgeRange(active ? '' : range)}
+                  onClick={() => {
+                    playTap();
+                    setAgeRange(active ? '' : range);
+                  }}
                 >
                   {range}
                 </button>
@@ -416,7 +428,10 @@ export function EntryForm({
           <button
             type="button"
             className={`pref-btn ${preference === 'ชอบ' ? 'selected-like' : ''}`}
-            onClick={() => setPreference((prev) => (prev === 'ชอบ' ? '' : 'ชอบ'))}
+            onClick={() => {
+              playTap();
+              setPreference((prev) => (prev === 'ชอบ' ? '' : 'ชอบ'));
+            }}
           >
             <ThumbsUp size={18} />
             <span>ชอบ</span>
@@ -424,7 +439,10 @@ export function EntryForm({
           <button
             type="button"
             className={`pref-btn ${preference === 'ไม่ชอบ' ? 'selected-dislike' : ''}`}
-            onClick={() => setPreference((prev) => (prev === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'))}
+            onClick={() => {
+              playTap();
+              setPreference((prev) => (prev === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'));
+            }}
           >
             <ThumbsDown size={18} />
             <span>ไม่ชอบ</span>
@@ -509,8 +527,9 @@ export function EntryForm({
         <div className="decision-grid">
           <button
             type="button"
-            className={`decision-card buy ${decision === 'ซื้อ' ? 'selected' : ''}`}
+            className={`decision-card buy ripple-btn ${decision === 'ซื้อ' ? 'selected' : ''}`}
             onClick={() => {
+              playBuy();
               setDecision('ซื้อ');
               if (missingSection === 'decision') setMissingSection(null);
             }}
@@ -521,8 +540,9 @@ export function EntryForm({
 
           <button
             type="button"
-            className={`decision-card nobuy ${decision === 'ไม่ซื้อ' ? 'selected' : ''}`}
+            className={`decision-card nobuy ripple-btn ${decision === 'ไม่ซื้อ' ? 'selected' : ''}`}
             onClick={() => {
+              playNoBuy();
               setDecision('ไม่ซื้อ');
               if (missingSection === 'decision') setMissingSection(null);
             }}
@@ -556,7 +576,7 @@ export function EntryForm({
         )}
         <button
           type="submit"
-          className={`save-btn ${
+          className={`save-btn ripple-btn ${
             decision === 'ซื้อ' ? 'ready-buy' : decision === 'ไม่ซื้อ' ? 'ready-nobuy' : ''
           }`}
         >

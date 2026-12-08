@@ -1,16 +1,20 @@
+import type { TasteRecord } from '../types';
+
 export interface ToastState {
   id: number;
   message: string;
   tone: 'info' | 'success' | 'error';
   undoRecordId?: string;
+  restoreRecord?: TasteRecord;
 }
 
 interface ToastProps {
   toast: ToastState | null;
   onUndo?: (recordId: string) => void;
+  onRestore?: (record: TasteRecord) => void;
 }
 
-export function Toast({ toast, onUndo }: ToastProps) {
+export function Toast({ toast, onUndo, onRestore }: ToastProps) {
   if (!toast) return null;
 
   return (
@@ -24,6 +28,15 @@ export function Toast({ toast, onUndo }: ToastProps) {
             onClick={() => onUndo(toast.undoRecordId!)}
           >
             เลิกทำ
+          </button>
+        )}
+        {toast.restoreRecord && onRestore && (
+          <button
+            type="button"
+            className="toast-undo-btn"
+            onClick={() => onRestore(toast.restoreRecord!)}
+          >
+            กู้คืน
           </button>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { BarChart3, ClipboardEdit } from 'lucide-react';
+import { playTap } from '../utils/sound';
 
 export type ActiveTab = 'entry' | 'summary';
 
@@ -13,8 +14,11 @@ export function BottomNav({ activeTab, recordCount, onChangeTab }: BottomNavProp
     <nav className="bottom-nav" aria-label="แถบนำทางหลัก">
       <button
         type="button"
-        className={`nav-tab ${activeTab === 'entry' ? 'active' : ''}`}
-        onClick={() => onChangeTab('entry')}
+        className={`nav-tab ripple-btn ${activeTab === 'entry' ? 'active' : ''}`}
+        onClick={() => {
+          if (activeTab !== 'entry') playTap();
+          onChangeTab('entry');
+        }}
       >
         <ClipboardEdit size={19} />
         <span>บันทึกผลชิม</span>
@@ -22,8 +26,11 @@ export function BottomNav({ activeTab, recordCount, onChangeTab }: BottomNavProp
 
       <button
         type="button"
-        className={`nav-tab ${activeTab === 'summary' ? 'active' : ''}`}
-        onClick={() => onChangeTab('summary')}
+        className={`nav-tab ripple-btn ${activeTab === 'summary' ? 'active' : ''}`}
+        onClick={() => {
+          if (activeTab !== 'summary') playTap();
+          onChangeTab('summary');
+        }}
       >
         <BarChart3 size={19} />
         <span>สรุปผลและรายการ</span>

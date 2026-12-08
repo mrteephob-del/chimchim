@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Plus, ShoppingBag, ThumbsDown, ThumbsUp, X, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Copy,
+  Download,
+  Plus,
+  ShoppingBag,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+  XCircle,
+} from 'lucide-react';
 import {
   AGE_RANGES,
   type AgeRange,
@@ -886,6 +896,65 @@ export function ConfirmClearModal({
               </button>
               <button type="button" className="btn-danger" onClick={onConfirm}>
                 ยืนยันล้างข้อมูล
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </BottomSheetModal>
+  );
+}
+
+/* ---------- Shareable Summary Card PNG Modal ---------- */
+interface ShareSummaryModalProps {
+  imageDataUrl: string;
+  onDownloadPng: () => void;
+  onCopyLine: () => void;
+  onClose: () => void;
+}
+
+export function ShareSummaryModal({
+  imageDataUrl,
+  onDownloadPng,
+  onCopyLine,
+  onClose,
+}: ShareSummaryModalProps) {
+  return (
+    <BottomSheetModal title="การ์ดสรุปผลพร้อมแชร์" onClose={onClose}>
+      {() => (
+        <>
+          <div className="modal-body">
+            <img
+              src={imageDataUrl}
+              alt="การ์ดสรุปผลการทดลองชิม"
+              className="share-preview-img"
+            />
+          </div>
+          <div className="modal-footer">
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary ripple-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                onClick={onCopyLine}
+              >
+                <Copy size={16} />
+                <span>คัดลอกส่ง LINE</span>
+              </button>
+              <button
+                type="button"
+                className="btn-primary ripple-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                }}
+                onClick={onDownloadPng}
+              >
+                <Download size={16} />
+                <span>บันทึกรูป PNG</span>
               </button>
             </div>
           </div>

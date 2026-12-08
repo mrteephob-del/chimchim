@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav, type ActiveTab } from './components/BottomNav';
+import { ConfettiCanvas } from './components/ConfettiCanvas';
 import { EntryForm, type EntryFormPayload } from './components/EntryForm';
 import { Header } from './components/Header';
 import {
@@ -8,6 +9,7 @@ import {
   ConfirmClearModal,
   EditRecordModal,
   ProjectSettingsModal,
+  ShareSummaryModal,
 } from './components/Modals';
 import { SummaryTab } from './components/SummaryTab';
 import { Toast, type ToastState } from './components/Toast';
@@ -31,6 +33,34 @@ import {
   type TasteRecord,
 } from './types';
 import { exportTasteTestExcel } from './utils/excelExport';
+import {
+  isSoundEnabled,
+  playDelete,
+  playFanfare,
+  playSave,
+  playTap,
+  setSoundEnabled,
+} from './utils/sound';
+import {
+  buildLineSummaryText,
+  downloadSummaryPng,
+  renderSummaryCardDataUrl,
+} from './utils/summaryCard';
+
+const LS_THEME_KEY = 'chimchim_theme_v1';
+
+function loadInitialDarkMode(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(LS_THEME_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+function isMilestoneCount(count: number): boolean {
+  return count === 10 || count === 20 || count === 30 || count === 50 || (count >= 100 && count % 50 === 0);
+}
 
 export default function App() {
   const initial = useMemo(() => loadInitialSnapshot(), []);
@@ -43,6 +73,12 @@ export default function App() {
     initial.config.flavors[0] ?? ''
   );
 
+  // Interactive delight states
+  const [darkMode, setDarkMode] = useState<boolean>(loadInitialDarkMode);
+  const [soundOn, setSoundOn] = useState<boolean>(isSoundEnabled);
+  const [confettiKey, setConfettiKey] = useState<number>(0);
+  const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
+
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showAddFlavor, setShowAddFlavor] = useState(false);
@@ -54,20 +90,45 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  // Apply Dark Mode to root element and theme-color meta tag
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
+    try {
+      localStorage.setItem(LS_THEME_KEY, darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', darkMode ? '#0f172a' : '#ffffff');
+    }
+  }, [darkMode]);
+
   const showToast = useCallback(
-    (message: string, tone: ToastState['tone'] = 'info', undoRecordId?: string) => {
+    (
+      message: string,
+      tone: ToastState['tone'] = 'info',
+      options?: { undoRecordId?: string; restoreRecord?: TasteRecord }
+    ) => {
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
-      setToast({ id: Date.now(), message, tone, undoRecordId });
+      setToast({
+        id: Date.now(),
+        message,
+        tone,
+        undoRecordId: options?.undoRecordId,
+        restoreRecord: options?.restoreRecord,
+      });
+      const hasAction = Boolean(options?.undoRecordId || options?.restoreRecord);
       toastTimerRef.current = window.setTimeout(() => {
         setToast(null);
-      }, undoRecordId ? 3800 : 2500);
+      }, hasAction ? 4200 : 2500);
     },
     []
   );
 
-  // Reconcile from IndexedDB on mount (instant UI already hydrated from LocalStorage)
+  // Reconcile from IndexedDB on mount
   useEffect(() => {
     let active = true;
     Promise.all([loadConfig(), loadRecords()]).then(([loadedConfig, loadedRecords]) => {
@@ -92,6 +153,22 @@ export default function App() {
   const persistConfig = useCallback(async (next: ProjectConfig) => {
     setConfig(next);
     await saveConfig(next);
+  }, []);
+
+  const handleToggleDarkMode = useCallback(() => {
+    playTap();
+    setDarkMode((prev) => !prev);
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      setSoundEnabled(next);
+      if (next) {
+        playTap();
+      }
+      return next;
+    });
   }, []);
 
   const handleAddRecord = useCallback(
@@ -125,28 +202,52 @@ export default function App() {
         }
       }
 
+      const hitMilestone = isMilestoneCount(nextRecords.length);
+
       if (payload.autoAdvance) {
         const tasted = getTastedFlavorsForTaster(nextRecords, payload.tasterName);
         const nextFlavor = findNextUntastedFlavor(config.flavors, payload.flavor, tasted);
         if (nextFlavor) {
           setSelectedFlavor(nextFlavor);
-          showToast(
-            `บันทึก ${payload.flavor} แล้ว → เลื่อนไป "${nextFlavor}"`,
-            'success',
-            newRecord.id
-          );
+          if (hitMilestone) {
+            playFanfare();
+            setConfettiKey(Date.now());
+            showToast(
+              `ครบ ${nextRecords.length} รายการแล้ว! 🎉 เลื่อนไป "${nextFlavor}"`,
+              'success',
+              { undoRecordId: newRecord.id }
+            );
+          } else {
+            playSave();
+            showToast(
+              `บันทึก ${payload.flavor} แล้ว → เลื่อนไป "${nextFlavor}"`,
+              'success',
+              { undoRecordId: newRecord.id }
+            );
+          }
         } else {
+          playFanfare();
+          setConfettiKey(Date.now());
           showToast(
-            `บันทึกแล้ว! ${payload.tasterName} ชิมครบทั้ง ${config.flavors.length} รสชาติแล้ว`,
+            `🎉 ${payload.tasterName} ชิมครบทั้ง ${config.flavors.length} รสชาติแล้ว!`,
             'success',
-            newRecord.id
+            { undoRecordId: newRecord.id }
           );
         }
+      } else if (hitMilestone) {
+        playFanfare();
+        setConfettiKey(Date.now());
+        showToast(
+          `🎉 ครบ ${nextRecords.length} รายการแล้ว! (${payload.tasterName} — ${payload.flavor})`,
+          'success',
+          { undoRecordId: newRecord.id }
+        );
       } else {
+        playSave();
         showToast(
           `บันทึกแล้ว: ${payload.tasterName} — ${payload.flavor} (${payload.decision})`,
           'success',
-          newRecord.id
+          { undoRecordId: newRecord.id }
         );
       }
     },
@@ -155,6 +256,7 @@ export default function App() {
 
   const handleUndoRecord = useCallback(
     async (recordId: string) => {
+      playDelete();
       setRecords((prev) => prev.filter((r) => r.id !== recordId));
       await deleteRecord(recordId);
       showToast('ยกเลิกการบันทึกล่าสุดแล้ว', 'info');
@@ -162,8 +264,23 @@ export default function App() {
     [showToast]
   );
 
+  const handleRestoreRecord = useCallback(
+    async (record: TasteRecord) => {
+      playSave();
+      setRecords((prev) =>
+        [record, ...prev.filter((r) => r.id !== record.id)].sort(
+          (a, b) => b.createdAt - a.createdAt
+        )
+      );
+      await saveRecord(record);
+      showToast(`กู้คืนรายการของ ${record.tasterName} แล้ว`, 'success');
+    },
+    [showToast]
+  );
+
   const handleUpdateRecord = useCallback(
     async (updated: TasteRecord) => {
+      playSave();
       setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       await saveRecord(updated);
       setEditingRecord(null);
@@ -174,14 +291,18 @@ export default function App() {
 
   const handleDeleteRecord = useCallback(
     async (record: TasteRecord) => {
+      playDelete();
       setRecords((prev) => prev.filter((r) => r.id !== record.id));
       await deleteRecord(record.id);
-      showToast(`ลบรายการของ ${record.tasterName} แล้ว`, 'info');
+      showToast(`ลบรายการของ ${record.tasterName} แล้ว`, 'info', {
+        restoreRecord: record,
+      });
     },
     [showToast]
   );
 
   const handleClearAll = useCallback(async () => {
+    playDelete();
     setRecords([]);
     await clearAllRecords();
     setShowConfirmClear(false);
@@ -190,6 +311,7 @@ export default function App() {
 
   const handleAddFlavor = useCallback(
     async (flavorName: string, priceOverride: string) => {
+      playSave();
       const nextFlavors = config.flavors.includes(flavorName)
         ? config.flavors
         : [...config.flavors, flavorName];
@@ -214,6 +336,7 @@ export default function App() {
 
   const handleAddQuickTag = useCallback(
     async (tag: string) => {
+      playSave();
       if (!config.quickTags.includes(tag)) {
         const next = { ...config, quickTags: [...config.quickTags, tag] };
         await persistConfig(next);
@@ -226,6 +349,7 @@ export default function App() {
 
   const handleSaveProjectSettings = useCallback(
     async (updated: ProjectConfig) => {
+      playSave();
       await persistConfig(updated);
       if (!updated.flavors.includes(selectedFlavor)) {
         setSelectedFlavor(updated.flavors[0] ?? '');
@@ -242,6 +366,7 @@ export default function App() {
       return;
     }
     try {
+      playFanfare();
       const filename = exportTasteTestExcel(records, config);
       showToast(`ส่งออกไฟล์ ${filename} สำเร็จ`, 'success');
     } catch (err) {
@@ -250,12 +375,61 @@ export default function App() {
     }
   }, [records, config, showToast]);
 
+  const handleOpenShareCard = useCallback(() => {
+    if (records.length === 0) {
+      showToast('ยังไม่มีข้อมูลสำหรับสร้างการ์ดสรุป', 'error');
+      return;
+    }
+    const dataUrl = renderSummaryCardDataUrl(records, summaryRows, config);
+    setShareImageUrl(dataUrl);
+  }, [records, summaryRows, config, showToast]);
+
+  const handleDownloadSharePng = useCallback(() => {
+    if (!shareImageUrl) return;
+    playSave();
+    const filename = downloadSummaryPng(shareImageUrl, config);
+    showToast(`บันทึกรูป ${filename} แล้ว`, 'success');
+  }, [shareImageUrl, config, showToast]);
+
+  const handleCopyLineSummary = useCallback(async () => {
+    if (records.length === 0) {
+      showToast('ยังไม่มีข้อมูลสำหรับคัดลอก', 'error');
+      return;
+    }
+    const text = buildLineSummaryText(records, summaryRows, config);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      playSave();
+      showToast('คัดลอกสรุปพร้อมวางส่งใน LINE แล้ว!', 'success');
+    } catch {
+      showToast('ไม่สามารถคัดลอกข้อความได้', 'error');
+    }
+  }, [records, summaryRows, config, showToast]);
+
   return (
     <div className="app-shell">
       <Header
         config={config}
         recordCount={records.length}
-        onEditProject={() => setShowProjectSettings(true)}
+        darkMode={darkMode}
+        soundOn={soundOn}
+        onToggleDarkMode={handleToggleDarkMode}
+        onToggleSound={handleToggleSound}
+        onEditProject={() => {
+          playTap();
+          setShowProjectSettings(true);
+        }}
         onExportExcel={handleExportExcel}
       />
 
@@ -276,20 +450,35 @@ export default function App() {
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
             onSelectFlavor={setSelectedFlavor}
-            onOpenProjectSettings={() => setShowProjectSettings(true)}
-            onOpenAddFlavor={() => setShowAddFlavor(true)}
-            onOpenAddQuickTag={() => setShowAddQuickTag(true)}
+            onOpenProjectSettings={() => {
+              playTap();
+              setShowProjectSettings(true);
+            }}
+            onOpenAddFlavor={() => {
+              playTap();
+              setShowAddFlavor(true);
+            }}
+            onOpenAddQuickTag={() => {
+              playTap();
+              setShowAddQuickTag(true);
+            }}
             onSubmit={handleAddRecord}
             onValidationError={(msg) => showToast(msg, 'error')}
             onProgressChange={setFormProgress}
           />
         ) : (
           <SummaryTab
+            config={config}
             records={records}
             summaryRows={summaryRows}
-            onEditRecord={(rec) => setEditingRecord(rec)}
+            onEditRecord={(rec) => {
+              playTap();
+              setEditingRecord(rec);
+            }}
             onDeleteRecord={handleDeleteRecord}
             onRequestClearAll={() => setShowConfirmClear(true)}
+            onOpenShareCard={handleOpenShareCard}
+            onCopyLineSummary={handleCopyLineSummary}
           />
         )}
       </main>
@@ -300,7 +489,13 @@ export default function App() {
         onChangeTab={setActiveTab}
       />
 
-      <Toast toast={toast} onUndo={handleUndoRecord} />
+      <Toast
+        toast={toast}
+        onUndo={handleUndoRecord}
+        onRestore={handleRestoreRecord}
+      />
+
+      <ConfettiCanvas triggerKey={confettiKey} />
 
       {showProjectSettings && (
         <ProjectSettingsModal
@@ -342,6 +537,15 @@ export default function App() {
           count={records.length}
           onConfirm={handleClearAll}
           onClose={() => setShowConfirmClear(false)}
+        />
+      )}
+
+      {shareImageUrl && (
+        <ShareSummaryModal
+          imageDataUrl={shareImageUrl}
+          onDownloadPng={handleDownloadSharePng}
+          onCopyLine={handleCopyLineSummary}
+          onClose={() => setShareImageUrl(null)}
         />
       )}
     </div>

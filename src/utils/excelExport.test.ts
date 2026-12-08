@@ -16,6 +16,11 @@ import {
   buildTasteTestWorkbook,
   EXCEL_SHEET_NAME,
 } from './excelExport';
+import {
+  buildLineSummaryText,
+  findWinningFlavor,
+  getTopReasons,
+} from './summaryCard';
 
 function makeRecord(overrides: Partial<TasteRecord> & { id: string }): TasteRecord {
   return {
@@ -201,5 +206,30 @@ describe('storage helpers', () => {
 
     tastedMo.add('รสชีส');
     expect(findNextUntastedFlavor(flavors, 'รสชีส', tastedMo)).toBeNull();
+  });
+
+  it('finds winning flavor, top reasons, and formats LINE summary text cleanly', () => {
+    const records: TasteRecord[] = [
+      makeRecord({ id: '1', flavor: 'รสเผ็ดเกาหลี', decision: 'ซื้อ', reason: 'เส้นนุ่ม, รสชาติดี' }),
+      makeRecord({ id: '2', flavor: 'รสเผ็ดเกาหลี', decision: 'ซื้อ', reason: 'เส้นนุ่ม, เข้มข้น' }),
+      makeRecord({ id: '3', flavor: 'รสชีส', decision: 'ไม่ซื้อ', reason: 'แพงไป' }),
+    ];
+    const cfg: ProjectConfig = {
+      ...createDefaultConfig(),
+      brand: 'พาลโด',
+      originCountry: 'เกาหลี',
+      flavorPrices: { รสเผ็ดเกาหลี: '45', รสชีส: '52' },
+    };
+    const summary = computeFlavorSummary(records, ['รสเผ็ดเกาหลี', 'รสชีส']);
+    const winner = findWinningFlavor(summary);
+    expect(winner?.flavor).toBe('รสเผ็ดเกาหลี');
+
+    const reasons = getTopReasons(records, 3);
+    expect(reasons[0]).toEqual({ tag: 'เส้นนุ่ม', count: 2 });
+
+    const lineText = buildLineSummaryText(records, summary, cfg);
+    expect(lineText).toContain('พาลโด');
+    expect(lineText).toContain('🏆 อันดับ 1: รสเผ็ดเกาหลี');
+    expect(lineText).toContain('เส้นนุ่ม (2)');
   });
 });

@@ -1,22 +1,66 @@
-import { useState } from 'react';
-import { ClipboardList, Pencil, Trash2 } from 'lucide-react';
-import type { FlavorSummaryRow, TasteRecord } from '../types';
-import { formatTimeShort } from '../utils/dateFormat';
+import { useEffect, useState } from 'react';
+import { ClipboardList, Copy, Crown, Image as ImageIcon, Trash2, Trophy } from 'lucide-react';
+import {
+  getEffectiveFlavorPrice,
+  type FlavorSummaryRow,
+  type ProjectConfig,
+  type TasteRecord,
+} from '../types';
+import { playTap } from '../utils/sound';
+import { findWinningFlavor } from '../utils/summaryCard';
+import { SwipeableRecordCard } from './SwipeableRecordCard';
 
 interface SummaryTabProps {
+  config: ProjectConfig;
   records: TasteRecord[];
   summaryRows: FlavorSummaryRow[];
   onEditRecord: (record: TasteRecord) => void;
   onDeleteRecord: (record: TasteRecord) => void;
   onRequestClearAll: () => void;
+  onOpenShareCard: () => void;
+  onCopyLineSummary: () => void;
+}
+
+function useCountUp(target: number, durationMs = 480): number {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setDisplay(target);
+      return;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(target * eased);
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(target);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return display;
 }
 
 export function SummaryTab({
+  config,
   records,
   summaryRows,
   onEditRecord,
   onDeleteRecord,
   onRequestClearAll,
+  onOpenShareCard,
+  onCopyLineSummary,
 }: SummaryTabProps) {
   const [flavorFilter, setFlavorFilter] = useState<string>('ALL');
 
@@ -24,6 +68,13 @@ export function SummaryTab({
   const totalBuy = records.filter((r) => r.decision === 'ซื้อ').length;
   const totalNoBuy = totalCount - totalBuy;
   const totalBuyPct = totalCount === 0 ? 0 : (totalBuy / totalCount) * 100;
+
+  const animTotal = Math.round(useCountUp(totalCount));
+  const animBuy = Math.round(useCountUp(totalBuy));
+  const animNoBuy = Math.round(useCountUp(totalNoBuy));
+  const animPct = useCountUp(totalBuyPct);
+
+  const winner = findWinningFlavor(summaryRows);
 
   const filteredRecords =
     flavorFilter === 'ALL'
@@ -34,25 +85,74 @@ export function SummaryTab({
 
   return (
     <div className="tab-panel">
-      {/* KPI strip */}
+      {/* KPI strip with Count-Up animation */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-value">{totalCount}</div>
+          <div className="kpi-value">{animTotal}</div>
           <div className="kpi-label">ชิมทั้งหมด</div>
         </div>
         <div className="kpi-card kpi-buy">
-          <div className="kpi-value green">{totalBuy}</div>
+          <div className="kpi-value green">{animBuy}</div>
           <div className="kpi-label">ซื้อ</div>
         </div>
         <div className="kpi-card kpi-nobuy">
-          <div className="kpi-value red">{totalNoBuy}</div>
+          <div className="kpi-value red">{animNoBuy}</div>
           <div className="kpi-label">ไม่ซื้อ</div>
         </div>
         <div className="kpi-card kpi-pct">
-          <div className="kpi-value teal">{totalBuyPct.toFixed(1)}%</div>
+          <div className="kpi-value teal">{animPct.toFixed(1)}%</div>
           <div className="kpi-label">% ซื้อรวม</div>
         </div>
       </div>
+
+      {/* Winner Crown Highlight Banner */}
+      {winner && (
+        <section className="winner-banner">
+          <div className="winner-left">
+            <span className="winner-trophy-badge" aria-hidden="true">
+              <Trophy size={20} strokeWidth={2.4} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div className="winner-kicker">รสชาติยอดนิยมอันดับ 1</div>
+              <div className="winner-name">{winner.flavor}</div>
+            </div>
+          </div>
+          <div className="winner-stat">
+            <div className="winner-pct">{(winner.buyPercent * 100).toFixed(1)}%</div>
+            <div className="winner-sub">
+              ซื้อ {winner.buyCount}/{winner.totalCount} คน
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Share Card PNG & Copy for LINE */}
+      {records.length > 0 && (
+        <div className="summary-share-row">
+          <button
+            type="button"
+            className="summary-share-btn ripple-btn"
+            onClick={() => {
+              playTap();
+              onOpenShareCard();
+            }}
+          >
+            <ImageIcon size={16} />
+            <span>การ์ดรูปสรุป PNG</span>
+          </button>
+          <button
+            type="button"
+            className="summary-share-btn primary ripple-btn"
+            onClick={() => {
+              playTap();
+              onCopyLineSummary();
+            }}
+          >
+            <Copy size={16} />
+            <span>คัดลอกส่ง LINE</span>
+          </button>
+        </div>
+      )}
 
       {/* Real-time Flavor Summary Table */}
       <section className="section-card">
@@ -81,10 +181,25 @@ export function SummaryTab({
               <tbody>
                 {summaryRows.map((row) => {
                   const pct = row.buyPercent * 100;
+                  const isWinner = winner && winner.flavor === row.flavor;
+                  const price = getEffectiveFlavorPrice(config, row.flavor);
                   return (
                     <tr key={row.flavor}>
                       <td>
-                        <div style={{ fontWeight: 700 }}>{row.flavor}</div>
+                        <div style={{ fontWeight: 700 }}>
+                          {row.flavor}
+                          {price && (
+                            <span style={{ fontSize: 11, opacity: 0.65, marginLeft: 5 }}>
+                              {price}฿
+                            </span>
+                          )}
+                          {isWinner && (
+                            <span className="crown-inline-pill">
+                              <Crown size={10} />
+                              อันดับ 1
+                            </span>
+                          )}
+                        </div>
                         <div className="pct-bar-track">
                           <div
                             className="pct-bar-fill"
@@ -112,11 +227,11 @@ export function SummaryTab({
         )}
       </section>
 
-      {/* All Recorded Entries */}
+      {/* All Recorded Entries (Swipe Right to Edit, Swipe Left to Delete) */}
       <section className="section-card">
         <div className="section-header">
           <span className="section-label">รายการที่บันทึกไว้ ({filteredRecords.length})</span>
-          <span className="section-sub">เรียงจากล่าสุด</span>
+          <span className="section-sub">ปัดขวาแก้ไข · ปัดซ้ายลบ</span>
         </div>
 
         {uniqueFlavors.length > 1 && (
@@ -124,7 +239,10 @@ export function SummaryTab({
             <button
               type="button"
               className={`filter-pill ${flavorFilter === 'ALL' ? 'active' : ''}`}
-              onClick={() => setFlavorFilter('ALL')}
+              onClick={() => {
+                playTap();
+                setFlavorFilter('ALL');
+              }}
             >
               ทั้งหมด ({records.length})
             </button>
@@ -135,7 +253,10 @@ export function SummaryTab({
                   key={flavor}
                   type="button"
                   className={`filter-pill ${flavorFilter === flavor ? 'active' : ''}`}
-                  onClick={() => setFlavorFilter(flavor)}
+                  onClick={() => {
+                    playTap();
+                    setFlavorFilter(flavor);
+                  }}
                 >
                   {flavor} ({count})
                 </button>
@@ -153,78 +274,13 @@ export function SummaryTab({
         ) : (
           <div className="records-list">
             {filteredRecords.map((rec, idx) => (
-              <article
+              <SwipeableRecordCard
                 key={rec.id}
-                className={`record-item ${rec.decision === 'ไม่ซื้อ' ? 'nobuy' : ''}`}
-                style={{ animationDelay: `${Math.min(idx * 35, 220)}ms` }}
-              >
-                <div className="record-top">
-                  <div className="record-badges">
-                    <span className="badge-flavor">{rec.flavor}</span>
-                    <span
-                      className={`badge-decision ${
-                        rec.decision === 'ซื้อ' ? 'buy' : 'nobuy'
-                      }`}
-                    >
-                      {rec.decision}
-                    </span>
-                    {rec.preference && (
-                      <span
-                        className={`badge-pref ${
-                          rec.preference === 'ไม่ชอบ' ? 'dislike' : ''
-                        }`}
-                      >
-                        {rec.preference}
-                      </span>
-                    )}
-                  </div>
-                  <div className="record-actions">
-                    <button
-                      type="button"
-                      className="icon-action-btn"
-                      onClick={() => onEditRecord(rec)}
-                      aria-label={`แก้ไขรายการของ ${rec.tasterName}`}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-action-btn danger"
-                      onClick={() => onDeleteRecord(rec)}
-                      aria-label={`ลบรายการของ ${rec.tasterName}`}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="record-person">
-                  <span
-                    className={`recent-gender-pill ${
-                      rec.gender === 'ช' ? 'male' : 'female'
-                    }`}
-                  >
-                    {rec.gender}
-                  </span>
-                  <span>{rec.tasterName}</span>
-                  {rec.ageRange && (
-                    <span className="meta-pill">{rec.ageRange} ปี</span>
-                  )}
-                  <span className="record-time">{formatTimeShort(rec.createdAt)}</span>
-                </div>
-
-                {(rec.brand || rec.originCountry || rec.price) && (
-                  <div className="record-meta-row">
-                    {rec.brand && <span className="meta-pill">แบรนด์: {rec.brand}</span>}
-                    {rec.originCountry && (
-                      <span className="meta-pill">นำเข้า: {rec.originCountry}</span>
-                    )}
-                    {rec.price && <span className="meta-pill">ราคา {rec.price} บาท</span>}
-                  </div>
-                )}
-
-                {rec.reason && <div className="record-reason">{rec.reason}</div>}
-              </article>
+                record={rec}
+                index={idx}
+                onEdit={onEditRecord}
+                onDelete={onDeleteRecord}
+              />
             ))}
           </div>
         )}
@@ -232,8 +288,11 @@ export function SummaryTab({
         {records.length > 0 && (
           <button
             type="button"
-            className="clear-all-btn"
-            onClick={onRequestClearAll}
+            className="clear-all-btn ripple-btn"
+            onClick={() => {
+              playTap();
+              onRequestClearAll();
+            }}
           >
             <Trash2 size={16} />
             <span>ล้างข้อมูลทั้งหมด (เริ่มรอบทดสอบใหม่)</span>
