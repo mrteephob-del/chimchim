@@ -3,6 +3,7 @@ import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { ConfettiCanvas } from './components/ConfettiCanvas';
 import { EntryForm, type EntryFormPayload } from './components/EntryForm';
 import { Header } from './components/Header';
+import { KioskMode, type KioskSubmitPayload } from './components/KioskMode';
 import {
   AddFlavorModal,
   AddTextModal,
@@ -78,6 +79,7 @@ export default function App() {
   const [soundOn, setSoundOn] = useState<boolean>(isSoundEnabled);
   const [confettiKey, setConfettiKey] = useState<number>(0);
   const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
+  const [kioskOpen, setKioskOpen] = useState<boolean>(false);
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
@@ -252,6 +254,39 @@ export default function App() {
       }
     },
     [config, records, showToast]
+  );
+
+  const handleSaveKioskRecord = useCallback(
+    async (payload: KioskSubmitPayload) => {
+      const now = Date.now();
+      const effectivePrice = getEffectiveFlavorPrice(config, payload.flavor);
+      const newRecord: TasteRecord = {
+        id: generateId(),
+        flavor: payload.flavor,
+        brand: config.brand,
+        originCountry: config.originCountry,
+        price: effectivePrice,
+        gender: payload.gender,
+        ageRange: payload.ageRange,
+        tasterName: payload.tasterName,
+        preference: payload.preference,
+        decision: payload.decision,
+        reason: payload.reason,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setRecords((prev) => [newRecord, ...prev]);
+      await saveRecord(newRecord);
+      setConfettiKey(Date.now());
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate([15, 40, 20]);
+        } catch {
+          // Ignore unsupported vibrate
+        }
+      }
+    },
+    [config]
   );
 
   const handleUndoRecord = useCallback(
@@ -454,6 +489,7 @@ export default function App() {
               playTap();
               setShowProjectSettings(true);
             }}
+            onOpenKioskMode={() => setKioskOpen(true)}
             onOpenAddFlavor={() => {
               playTap();
               setShowAddFlavor(true);
@@ -546,6 +582,19 @@ export default function App() {
           onDownloadPng={handleDownloadSharePng}
           onCopyLine={handleCopyLineSummary}
           onClose={() => setShareImageUrl(null)}
+        />
+      )}
+
+      {kioskOpen && (
+        <KioskMode
+          config={config}
+          initialFlavor={selectedFlavor}
+          onSaveRecord={handleSaveKioskRecord}
+          onExit={() => {
+            setKioskOpen(false);
+            showToast('กลับสู่โหมดผู้ดูแลแล้ว', 'info');
+          }}
+          onToastError={(msg) => showToast(msg, 'error')}
         />
       )}
     </div>

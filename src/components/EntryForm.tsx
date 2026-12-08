@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Check,
   CheckCircle2,
+  Mic,
+  MicOff,
   Pin,
   Plus,
   Settings2,
   ShoppingBag,
+  Smartphone,
   ThumbsDown,
   ThumbsUp,
   X,
@@ -13,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getTastedFlavorsForTaster } from '../db/storage';
 import { playBuy, playNoBuy, playTap } from '../utils/sound';
+import { useThaiVoiceInput } from '../utils/voiceInput';
 import {
   AGE_RANGES,
   getEffectiveFlavorPrice,
@@ -43,6 +47,7 @@ interface EntryFormProps {
   selectedFlavor: string;
   onSelectFlavor: (flavor: string) => void;
   onOpenProjectSettings: () => void;
+  onOpenKioskMode: () => void;
   onOpenAddFlavor: () => void;
   onOpenAddQuickTag: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
@@ -70,6 +75,7 @@ export function EntryForm({
   selectedFlavor,
   onSelectFlavor,
   onOpenProjectSettings,
+  onOpenKioskMode,
   onOpenAddFlavor,
   onOpenAddQuickTag,
   onSubmit,
@@ -92,6 +98,17 @@ export function EntryForm({
 
   const hasProductMeta = Boolean(config.brand || config.originCountry);
   const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
+
+  const voice = useThaiVoiceInput({
+    onFinalText: (spoken) => {
+      playTap();
+      setReason((prev) => {
+        const trimmed = prev.trim();
+        return trimmed ? `${trimmed}, ${spoken}` : spoken;
+      });
+    },
+    onError: (msg) => onValidationError(msg),
+  });
 
   const step1Done = Boolean(gender && tasterName.trim());
   const step2Done = Boolean(preference);
@@ -231,14 +248,29 @@ export function EntryForm({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            className="product-bar-action"
-            onClick={onOpenProjectSettings}
-          >
-            <Settings2 size={13} />
-            <span>ตั้งค่าสินค้า</span>
-          </button>
+          <div className="sample-strip-actions">
+            <button
+              type="button"
+              className="kiosk-launch-btn ripple-btn"
+              onClick={() => {
+                playTap();
+                voice.stop();
+                onOpenKioskMode();
+              }}
+              title="เปิดโหมดส่งให้ลูกค้าจิ้มเอง"
+            >
+              <Smartphone size={13} />
+              <span>โหมดลูกค้า</span>
+            </button>
+            <button
+              type="button"
+              className="product-bar-action"
+              onClick={onOpenProjectSettings}
+            >
+              <Settings2 size={13} />
+              <span>ตั้งค่าสินค้า</span>
+            </button>
+          </div>
         </div>
 
         <div className="chips-grid">
@@ -459,16 +491,44 @@ export function EntryForm({
             </span>
             <span className="section-label">เหตุผล</span>
           </div>
-          {reason && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               type="button"
-              className="toggle-small-btn"
-              onClick={() => setReason('')}
+              className={`voice-mic-btn ${voice.isListening ? 'listening' : ''}`}
+              onClick={() => {
+                playTap();
+                voice.toggle();
+              }}
+              aria-label={voice.isListening ? 'หยุดรับเสียง' : 'พูดแทนพิมพ์ภาษาไทย'}
+              title="พูดภาษาไทยแทนพิมพ์"
             >
-              ล้าง
+              {voice.isListening ? <MicOff size={14} /> : <Mic size={14} />}
+              <span>{voice.isListening ? 'กำลังฟัง...' : 'พูดแทนพิมพ์'}</span>
             </button>
-          )}
+            {reason && (
+              <button
+                type="button"
+                className="toggle-small-btn"
+                onClick={() => setReason('')}
+              >
+                ล้าง
+              </button>
+            )}
+          </div>
         </div>
+
+        {voice.isListening && (
+          <div className="voice-live-banner" role="status" aria-live="polite">
+            <span className="voice-wave-bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>
+              {voice.interimText ? `"${voice.interimText}"` : 'กำลังฟังเสียงพูดภาษาไทย... พูดได้เลย'}
+            </span>
+          </div>
+        )}
 
         <div className="quick-tags-wrap">
           {config.quickTags.map((tag) => {
