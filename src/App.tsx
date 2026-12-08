@@ -34,10 +34,12 @@ export default function App() {
   const [selectedFlavor, setSelectedFlavor] = useState<string>(
     initial.config.flavors[0] ?? ''
   );
+  const [selectedCountry, setSelectedCountry] = useState<string>('');
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showAddFlavor, setShowAddFlavor] = useState(false);
+  const [showAddCountry, setShowAddCountry] = useState(false);
   const [showAddQuickTag, setShowAddQuickTag] = useState(false);
   const [editingRecord, setEditingRecord] = useState<TasteRecord | null>(null);
   const [showConfirmClear, setShowConfirmClear] = useState(false);
@@ -92,7 +94,11 @@ export default function App() {
       const newRecord: TasteRecord = {
         id: generateId(),
         flavor: payload.flavor,
+        brand: payload.brand,
+        originCountry: payload.originCountry,
+        price: payload.price,
         gender: payload.gender,
+        ageRange: payload.ageRange,
         tasterName: payload.tasterName,
         preference: payload.preference,
         decision: payload.decision,
@@ -167,6 +173,20 @@ export default function App() {
     [config, persistConfig, showToast]
   );
 
+  const handleAddCountry = useCallback(
+    async (countryName: string) => {
+      const exists = config.countries.includes(countryName);
+      if (!exists) {
+        const next = { ...config, countries: [...config.countries, countryName] };
+        await persistConfig(next);
+      }
+      setSelectedCountry(countryName);
+      setShowAddCountry(false);
+      showToast(`เพิ่มประเทศ "${countryName}" แล้ว`, 'success');
+    },
+    [config, persistConfig, showToast]
+  );
+
   const handleAddQuickTag = useCallback(
     async (tag: string) => {
       if (!config.quickTags.includes(tag)) {
@@ -190,10 +210,13 @@ export default function App() {
       if (!updated.flavors.includes(selectedFlavor)) {
         setSelectedFlavor(updated.flavors[0] ?? '');
       }
+      if (selectedCountry && !updated.countries.includes(selectedCountry)) {
+        setSelectedCountry('');
+      }
       setShowProjectSettings(false);
       showToast('บันทึกการตั้งค่ารอบการชิมแล้ว', 'success');
     },
-    [persistConfig, selectedFlavor, showToast]
+    [persistConfig, selectedFlavor, selectedCountry, showToast]
   );
 
   const handleExportExcel = useCallback(() => {
@@ -225,8 +248,11 @@ export default function App() {
             config={config}
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
+            selectedCountry={selectedCountry}
             onSelectFlavor={setSelectedFlavor}
+            onSelectCountry={setSelectedCountry}
             onOpenAddFlavor={() => setShowAddFlavor(true)}
+            onOpenAddCountry={() => setShowAddCountry(true)}
             onOpenAddQuickTag={() => setShowAddQuickTag(true)}
             onToggleShowPreference={handleToggleShowPreference}
             onSubmit={handleAddRecord}
@@ -269,6 +295,16 @@ export default function App() {
         />
       )}
 
+      {showAddCountry && (
+        <AddTextModal
+          title="เพิ่มประเทศนำเข้า"
+          placeholder="เช่น มาเลเซีย, สหรัฐอเมริกา..."
+          submitLabel="เพิ่มประเทศ"
+          onConfirm={handleAddCountry}
+          onClose={() => setShowAddCountry(false)}
+        />
+      )}
+
       {showAddQuickTag && (
         <AddTextModal
           title="เพิ่ม Quick Tag เหตุผล"
@@ -283,6 +319,7 @@ export default function App() {
         <EditRecordModal
           record={editingRecord}
           flavors={config.flavors}
+          countries={config.countries}
           onSave={handleUpdateRecord}
           onClose={() => setEditingRecord(null)}
         />

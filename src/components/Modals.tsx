@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { AlertTriangle, Plus, ShoppingBag, ThumbsDown, ThumbsUp, X, XCircle } from 'lucide-react';
-import type {
-  Gender,
-  Preference,
-  ProjectConfig,
-  PurchaseDecision,
-  TasteRecord,
+import {
+  AGE_RANGES,
+  type AgeRange,
+  type Gender,
+  type Preference,
+  type ProjectConfig,
+  type PurchaseDecision,
+  type TasteRecord,
 } from '../types';
 
-/* ---------- Add Single Item Modal (Flavor / Quick Tag) ---------- */
+/* ---------- Add Single Item Modal (Flavor / Country / Quick Tag) ---------- */
 interface AddTextModalProps {
   title: string;
   placeholder: string;
@@ -83,6 +85,8 @@ export function ProjectSettingsModal({
   const [testDate, setTestDate] = useState(config.testDate);
   const [flavors, setFlavors] = useState<string[]>(config.flavors);
   const [newFlavor, setNewFlavor] = useState('');
+  const [countries, setCountries] = useState<string[]>(config.countries);
+  const [newCountry, setNewCountry] = useState('');
   const [quickTags, setQuickTags] = useState<string[]>(config.quickTags);
   const [includePref, setIncludePref] = useState<ProjectConfig['includePreferenceInExcel']>(
     config.includePreferenceInExcel
@@ -95,6 +99,13 @@ export function ProjectSettingsModal({
     setNewFlavor('');
   };
 
+  const handleAddCountry = () => {
+    const trimmed = newCountry.trim();
+    if (!trimmed || countries.includes(trimmed)) return;
+    setCountries([...countries, trimmed]);
+    setNewCountry('');
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
@@ -102,6 +113,7 @@ export function ProjectSettingsModal({
       projectName: projectName.trim() || 'สรุปผลการชิมสินค้า',
       testDate: testDate || config.testDate,
       flavors: flavors.length > 0 ? flavors : config.flavors,
+      countries: countries.length > 0 ? countries : config.countries,
       quickTags,
       includePreferenceInExcel: includePref,
     });
@@ -161,7 +173,7 @@ export function ProjectSettingsModal({
                 className={`segmented-btn ${includePref === 'never' ? 'active' : ''}`}
                 onClick={() => setIncludePref('never')}
               >
-                ไม่แสดง (A-E)
+                ไม่แสดง
               </button>
             </div>
           </div>
@@ -211,6 +223,50 @@ export function ProjectSettingsModal({
           </div>
 
           <div className="form-field">
+            <label className="form-field-label">จัดการประเทศนำเข้า</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                className="text-input"
+                placeholder="เพิ่มประเทศใหม่..."
+                value={newCountry}
+                onChange={(e) => setNewCountry(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCountry();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ padding: '0 16px', flexShrink: 0 }}
+                onClick={handleAddCountry}
+              >
+                <Plus size={18} />
+              </button>
+            </div>
+            <div className="manage-list">
+              {countries.map((c) => (
+                <span key={c} className="manage-chip">
+                  <span>{c}</span>
+                  {countries.length > 1 && (
+                    <button
+                      type="button"
+                      className="manage-chip-del"
+                      onClick={() => setCountries(countries.filter((x) => x !== c))}
+                      aria-label={`ลบประเทศ ${c}`}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="form-field">
             <label className="form-field-label">จัดการ Quick Tags เหตุผล</label>
             <div className="manage-list">
               {quickTags.map((t) => (
@@ -247,6 +303,7 @@ export function ProjectSettingsModal({
 interface EditRecordModalProps {
   record: TasteRecord;
   flavors: string[];
+  countries: string[];
   onSave: (updated: TasteRecord) => void;
   onClose: () => void;
 }
@@ -254,17 +311,32 @@ interface EditRecordModalProps {
 export function EditRecordModal({
   record,
   flavors,
+  countries,
   onSave,
   onClose,
 }: EditRecordModalProps) {
   const [flavor, setFlavor] = useState(record.flavor);
+  const [brand, setBrand] = useState(record.brand);
+  const [originCountry, setOriginCountry] = useState(record.originCountry);
+  const [price, setPrice] = useState(record.price);
   const [gender, setGender] = useState<Gender>(record.gender);
+  const [ageRange, setAgeRange] = useState<AgeRange>(record.ageRange);
   const [tasterName, setTasterName] = useState(record.tasterName);
   const [preference, setPreference] = useState<Preference>(record.preference);
   const [decision, setDecision] = useState<PurchaseDecision>(record.decision);
   const [reason, setReason] = useState(record.reason);
 
   const allFlavors = flavors.includes(record.flavor) ? flavors : [record.flavor, ...flavors];
+  const allCountries =
+    record.originCountry && !countries.includes(record.originCountry)
+      ? [record.originCountry, ...countries]
+      : countries;
+
+  const handlePriceChange = (raw: string) => {
+    const cleaned = raw.replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    setPrice(parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,7 +344,11 @@ export function EditRecordModal({
     onSave({
       ...record,
       flavor,
+      brand: brand.trim(),
+      originCountry,
+      price: price.trim(),
       gender,
+      ageRange,
       tasterName: tasterName.trim(),
       preference,
       decision,
@@ -309,6 +385,49 @@ export function EditRecordModal({
             </div>
           </div>
 
+          <div className="brand-price-row">
+            <div>
+              <label className="form-field-label">ชื่อแบรนด์</label>
+              <input
+                type="text"
+                className="compact-input"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                placeholder="เช่น พาลโด"
+              />
+            </div>
+            <div>
+              <label className="form-field-label">ราคาสินค้า</label>
+              <div className="price-input-wrap">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="price-input"
+                  value={price}
+                  onChange={(e) => handlePriceChange(e.target.value)}
+                  placeholder="0"
+                />
+                <span className="price-unit">บาท</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label className="form-field-label">สินค้านำเข้าจากประเทศ</label>
+            <div className="option-chips-wrap">
+              {allCountries.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`option-chip ${originCountry === c ? 'selected' : ''}`}
+                  onClick={() => setOriginCountry(originCountry === c ? '' : c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="form-field">
             <label className="form-field-label">เพศ</label>
             <div className="gender-row" style={{ marginBottom: 0 }}>
@@ -328,6 +447,22 @@ export function EditRecordModal({
               >
                 ญ (หญิง)
               </button>
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label className="form-field-label">ช่วงอายุ (ปี)</label>
+            <div className="age-grid">
+              {AGE_RANGES.map((range) => (
+                <button
+                  key={range}
+                  type="button"
+                  className={`age-btn ${ageRange === range ? 'selected' : ''}`}
+                  onClick={() => setAgeRange(ageRange === range ? '' : range)}
+                >
+                  {range}
+                </button>
+              ))}
             </div>
           </div>
 

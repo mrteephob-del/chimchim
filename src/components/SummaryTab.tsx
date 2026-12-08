@@ -203,8 +203,21 @@ export function SummaryTab({
                     {rec.gender}
                   </span>
                   <span>{rec.tasterName}</span>
+                  {rec.ageRange && (
+                    <span className="meta-pill">{rec.ageRange} ปี</span>
+                  )}
                   <span className="record-time">{formatTimeShort(rec.createdAt)}</span>
                 </div>
+
+                {(rec.brand || rec.originCountry || rec.price) && (
+                  <div className="record-meta-row">
+                    {rec.brand && <span className="meta-pill">แบรนด์: {rec.brand}</span>}
+                    {rec.originCountry && (
+                      <span className="meta-pill">นำเข้า: {rec.originCountry}</span>
+                    )}
+                    {rec.price && <span className="meta-pill">ราคา {rec.price} บาท</span>}
+                  </div>
+                )}
 
                 {rec.reason && <div className="record-reason">{rec.reason}</div>}
               </article>

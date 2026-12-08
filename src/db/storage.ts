@@ -70,13 +70,31 @@ function mirrorConfigToLocalStorage(config: ProjectConfig): void {
   }
 }
 
+function normalizeRecord(raw: Partial<TasteRecord>): TasteRecord {
+  return {
+    id: raw.id ?? generateId(),
+    flavor: raw.flavor ?? '',
+    brand: raw.brand ?? '',
+    originCountry: raw.originCountry ?? '',
+    price: raw.price ?? '',
+    gender: raw.gender === 'ญ' ? 'ญ' : 'ช',
+    ageRange: raw.ageRange ?? '',
+    tasterName: raw.tasterName ?? '',
+    preference: raw.preference ?? '',
+    decision: raw.decision === 'ไม่ซื้อ' ? 'ไม่ซื้อ' : 'ซื้อ',
+    reason: raw.reason ?? '',
+    createdAt: raw.createdAt ?? Date.now(),
+    updatedAt: raw.updatedAt ?? raw.createdAt ?? Date.now(),
+  };
+}
+
 function readRecordsFromLocalStorage(): TasteRecord[] {
   try {
     if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem(LS_RECORDS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
   } catch {
     return [];
   }
@@ -111,7 +129,9 @@ export async function loadRecords(): Promise<TasteRecord[]> {
       const store = tx.objectStore(STORE_RECORDS);
       const req = store.getAll();
       req.onsuccess = () => {
-        const rows = (req.result as TasteRecord[]).sort((a, b) => b.createdAt - a.createdAt);
+        const rows = (req.result as Partial<TasteRecord>[])
+          .map(normalizeRecord)
+          .sort((a, b) => b.createdAt - a.createdAt);
         db.close();
         resolve(rows);
       };
@@ -263,6 +283,7 @@ export function getRecentTasters(records: TasteRecord[], limit = 10): RecentTast
       map.set(key, {
         name: normalized,
         gender: rec.gender,
+        ageRange: rec.ageRange ?? '',
         lastUsedAt: rec.createdAt,
       });
     }

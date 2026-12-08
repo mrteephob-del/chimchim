@@ -117,15 +117,20 @@ export function buildTasteTestWorkbook(
   };
 
   // Column indices
-  // Without preference: A(0)=รส, B(1)=เพศ, C(2)=ชื่อ, D(3)=ซื้อ/ไม่ซื้อ, E(4)=เหตุผล | F(5)=blank | G(6)..K(10)=summary
-  // With preference:    A(0)=รส, B(1)=เพศ, C(2)=ชื่อ, D(3)=ชอบ/ไม่ชอบ, E(4)=ซื้อ/ไม่ซื้อ, F(5)=เหตุผล | G(6)=blank | H(7)..L(11)=summary
-  const decisionColIdx = includePreference ? 4 : 3;
-  const reasonColIdx = includePreference ? 5 : 4;
-  const summaryStartColIdx = includePreference ? 7 : 6; // G (6) or H (7)
+  // Standard: A(0)=รส, B(1)=แบรนด์, C(2)=ประเทศนำเข้า, D(3)=ราคา (บาท), E(4)=เพศ, F(5)=อายุ, G(6)=ชื่อ, H(7)=ซื้อ/ไม่ซื้อ, I(8)=เหตุผล | J(9)=blank | K(10)..O(14)=summary
+  // With pref: A(0)=รส, B(1)=แบรนด์, C(2)=ประเทศนำเข้า, D(3)=ราคา (บาท), E(4)=เพศ, F(5)=อายุ, G(6)=ชื่อ, H(7)=ชอบ/ไม่ชอบ, I(8)=ซื้อ/ไม่ซื้อ, J(9)=เหตุผล | K(10)=blank | L(11)..P(15)=summary
+  const priceColIdx = 3;
+  const genderColIdx = 4;
+  const ageColIdx = 5;
+  const prefColIdx = includePreference ? 7 : -1;
+  const decisionColIdx = includePreference ? 8 : 7;
+  const reasonColIdx = includePreference ? 9 : 8;
+  const blankColIdx = reasonColIdx + 1;
+  const summaryStartColIdx = blankColIdx + 1; // K (10) or L (11)
 
   const mainHeaders = includePreference
-    ? ['รส', 'เพศ', 'ชื่อ', 'ชอบ/ไม่ชอบ', 'ซื้อ/ไม่ซื้อ', 'เหตุผล']
-    : ['รส', 'เพศ', 'ชื่อ', 'ซื้อ/ไม่ซื้อ', 'เหตุผล'];
+    ? ['รส', 'แบรนด์', 'ประเทศนำเข้า', 'ราคา (บาท)', 'เพศ', 'อายุ', 'ชื่อ', 'ชอบ/ไม่ชอบ', 'ซื้อ/ไม่ซื้อ', 'เหตุผล']
+    : ['รส', 'แบรนด์', 'ประเทศนำเข้า', 'ราคา (บาท)', 'เพศ', 'อายุ', 'ชื่อ', 'ซื้อ/ไม่ซื้อ', 'เหตุผล'];
 
   const summaryHeaders = ['รส', 'ซื้อ', 'ไม่ซื้อ', 'รวม', '% ซื้อ'];
 
@@ -161,12 +166,38 @@ export function buildTasteTestWorkbook(
     const rowBg = isAlt ? 'F8FAFC' : 'FFFFFF';
 
     const rowValues: string[] = includePreference
-      ? [rec.flavor, rec.gender, rec.tasterName, rec.preference || '-', rec.decision, rec.reason]
-      : [rec.flavor, rec.gender, rec.tasterName, rec.decision, rec.reason];
+      ? [
+          rec.flavor,
+          rec.brand || '-',
+          rec.originCountry || '-',
+          rec.price || '-',
+          rec.gender,
+          rec.ageRange || '-',
+          rec.tasterName,
+          rec.preference || '-',
+          rec.decision,
+          rec.reason,
+        ]
+      : [
+          rec.flavor,
+          rec.brand || '-',
+          rec.originCountry || '-',
+          rec.price || '-',
+          rec.gender,
+          rec.ageRange || '-',
+          rec.tasterName,
+          rec.decision,
+          rec.reason,
+        ];
 
     rowValues.forEach((val, c) => {
       const addr = XLSX.utils.encode_cell({ r: rowIdx, c });
-      const isCenter = c === 1 || c === decisionColIdx || (includePreference && c === 3);
+      const isPrice = c === priceColIdx;
+      const isCenter =
+        c === genderColIdx ||
+        c === ageColIdx ||
+        c === decisionColIdx ||
+        (includePreference && c === prefColIdx);
       const isDecision = c === decisionColIdx;
       const isReason = c === reasonColIdx;
 
@@ -185,28 +216,46 @@ export function buildTasteTestWorkbook(
         }
       }
 
-      ws[addr] = {
-        t: 's',
-        v: val,
-        s: {
-          font: { name: FONT_NAME, sz: 11, bold, color: { rgb: textRgb } },
-          fill: { patternType: 'solid', fgColor: { rgb: fillRgb } },
-          alignment: {
-            vertical: 'center',
-            horizontal: isCenter ? 'center' : 'left',
-            wrapText: isReason,
+      // Write numeric price cell when a valid number is entered
+      const parsedPrice = isPrice && val !== '-' ? Number(val) : NaN;
+      if (isPrice && Number.isFinite(parsedPrice) && val.trim() !== '') {
+        ws[addr] = {
+          t: 'n',
+          v: parsedPrice,
+          z: '#,##0.##',
+          s: {
+            font: { name: FONT_NAME, sz: 11, color: { rgb: textRgb } },
+            fill: { patternType: 'solid', fgColor: { rgb: fillRgb } },
+            alignment: { vertical: 'center', horizontal: 'right' },
+            border: THIN_BORDER,
+            numFmt: '#,##0.##',
           },
-          border: THIN_BORDER,
-        },
-      };
+        };
+      } else {
+        ws[addr] = {
+          t: 's',
+          v: val,
+          s: {
+            font: { name: FONT_NAME, sz: 11, bold, color: { rgb: textRgb } },
+            fill: { patternType: 'solid', fgColor: { rgb: fillRgb } },
+            alignment: {
+              vertical: 'center',
+              horizontal: isPrice ? 'center' : isCenter ? 'center' : 'left',
+              wrapText: isReason,
+            },
+            border: THIN_BORDER,
+          },
+        };
+      }
 
-      // Clamp reason width contribution so very long notes wrap nicely instead of making a 100-char column
-      const widthContribution = isReason ? Math.min(estimateThaiColumnWidth(val) + 4, 42) : estimateThaiColumnWidth(val) + 4;
+      const widthContribution = isReason
+        ? Math.min(estimateThaiColumnWidth(val) + 4, 42)
+        : estimateThaiColumnWidth(val) + 4;
       if (widthContribution > colWidths[c]) colWidths[c] = widthContribution;
     });
   });
 
-  // Summary table header (Row 2, starting at G or H)
+  // Summary table header (Row 2, starting at K or L)
   summaryHeaders.forEach((header, offset) => {
     const c = summaryStartColIdx + offset;
     const addr = XLSX.utils.encode_cell({ r: 1, c });
@@ -225,11 +274,11 @@ export function buildTasteTestWorkbook(
 
   // Summary table rows (Row 3..3+uniqueFlavors.length-1)
   const lastDataExcelRow = Math.max(3, 2 + sortedRecords.length); // N in 1-based Excel row numbering
-  const decisionColLetter = colLetter(decisionColIdx); // 'D' or 'E'
-  const sumFlavorCol = colLetter(summaryStartColIdx); // 'G' or 'H'
-  const sumBuyCol = colLetter(summaryStartColIdx + 1); // 'H' or 'I'
-  const sumNoBuyCol = colLetter(summaryStartColIdx + 2); // 'I' or 'J'
-  const sumTotalCol = colLetter(summaryStartColIdx + 3); // 'J' or 'K'
+  const decisionColLetter = colLetter(decisionColIdx); // 'H' or 'I'
+  const sumFlavorCol = colLetter(summaryStartColIdx); // 'K' or 'L'
+  const sumBuyCol = colLetter(summaryStartColIdx + 1); // 'L' or 'M'
+  const sumNoBuyCol = colLetter(summaryStartColIdx + 2); // 'M' or 'N'
+  const sumTotalCol = colLetter(summaryStartColIdx + 3); // 'N' or 'O'
 
   let grandBuy = 0;
   let grandNoBuy = 0;
@@ -248,7 +297,7 @@ export function buildTasteTestWorkbook(
     grandBuy += buyCount;
     grandNoBuy += noBuyCount;
 
-    // Flavor name cell (G3, ...)
+    // Flavor name cell
     ws[XLSX.utils.encode_cell({ r: rowIdx, c: summaryStartColIdx })] = {
       t: 's',
       v: flavor,
@@ -261,7 +310,7 @@ export function buildTasteTestWorkbook(
     };
     trackWidth(summaryStartColIdx, flavor, 5);
 
-    // Buy count formula: =COUNTIFS($A$3:$A$N, G3, $D$3:$D$N, "ซื้อ")
+    // Buy count formula
     ws[XLSX.utils.encode_cell({ r: rowIdx, c: summaryStartColIdx + 1 })] = {
       t: 'n',
       f: `COUNTIFS($A$3:$A$${lastDataExcelRow}, ${sumFlavorCol}${excelRow}, $${decisionColLetter}$3:$${decisionColLetter}$${lastDataExcelRow}, "ซื้อ")`,
@@ -276,7 +325,7 @@ export function buildTasteTestWorkbook(
       },
     };
 
-    // No-buy count formula: =COUNTIFS($A$3:$A$N, G3, $D$3:$D$N, "ไม่ซื้อ")
+    // No-buy count formula
     ws[XLSX.utils.encode_cell({ r: rowIdx, c: summaryStartColIdx + 2 })] = {
       t: 'n',
       f: `COUNTIFS($A$3:$A$${lastDataExcelRow}, ${sumFlavorCol}${excelRow}, $${decisionColLetter}$3:$${decisionColLetter}$${lastDataExcelRow}, "ไม่ซื้อ")`,
@@ -291,7 +340,7 @@ export function buildTasteTestWorkbook(
       },
     };
 
-    // Total formula: =H3+I3
+    // Total formula
     ws[XLSX.utils.encode_cell({ r: rowIdx, c: summaryStartColIdx + 3 })] = {
       t: 'n',
       f: `${sumBuyCol}${excelRow}+${sumNoBuyCol}${excelRow}`,
@@ -306,7 +355,7 @@ export function buildTasteTestWorkbook(
       },
     };
 
-    // % Buy formula: =IF(J3=0, 0, H3/J3)
+    // % Buy formula
     ws[XLSX.utils.encode_cell({ r: rowIdx, c: summaryStartColIdx + 4 })] = {
       t: 'n',
       f: `IF(${sumTotalCol}${excelRow}=0, 0, ${sumBuyCol}${excelRow}/${sumTotalCol}${excelRow})`,
@@ -322,7 +371,7 @@ export function buildTasteTestWorkbook(
     };
   });
 
-  // Grand total row for summary table (when there is at least 1 flavor)
+  // Grand total row for summary table
   let maxSummaryRowIdx = 1 + uniqueFlavors.length;
   if (uniqueFlavors.length > 0) {
     const totalRowIdx = 2 + uniqueFlavors.length;
@@ -400,20 +449,23 @@ export function buildTasteTestWorkbook(
     };
   }
 
-  // Ensure sensible minimum widths for numeric & short columns
+  // Ensure sensible minimum widths
   colWidths[0] = Math.max(colWidths[0], 14); // รส
-  colWidths[1] = Math.max(colWidths[1], 7);  // เพศ
-  colWidths[2] = Math.max(colWidths[2], 14); // ชื่อ
+  colWidths[1] = Math.max(colWidths[1], 13); // แบรนด์
+  colWidths[2] = Math.max(colWidths[2], 14); // ประเทศนำเข้า
+  colWidths[3] = Math.max(colWidths[3], 12); // ราคา (บาท)
+  colWidths[4] = Math.max(colWidths[4], 7);  // เพศ
+  colWidths[5] = Math.max(colWidths[5], 10); // อายุ
+  colWidths[6] = Math.max(colWidths[6], 14); // ชื่อ
   if (includePreference) {
-    colWidths[3] = Math.max(colWidths[3], 13); // ชอบ/ไม่ชอบ
-    colWidths[4] = Math.max(colWidths[4], 13); // ซื้อ/ไม่ซื้อ
-    colWidths[5] = Math.max(colWidths[5], 26); // เหตุผล
-    colWidths[6] = 4; // Blank separator column G
+    colWidths[7] = Math.max(colWidths[7], 13); // ชอบ/ไม่ชอบ
+    colWidths[8] = Math.max(colWidths[8], 13); // ซื้อ/ไม่ซื้อ
+    colWidths[9] = Math.max(colWidths[9], 26); // เหตุผล
   } else {
-    colWidths[3] = Math.max(colWidths[3], 13); // ซื้อ/ไม่ซื้อ
-    colWidths[4] = Math.max(colWidths[4], 26); // เหตุผล
-    colWidths[5] = 4; // Blank separator column F
+    colWidths[7] = Math.max(colWidths[7], 13); // ซื้อ/ไม่ซื้อ
+    colWidths[8] = Math.max(colWidths[8], 26); // เหตุผล
   }
+  colWidths[blankColIdx] = 4; // Blank separator
   colWidths[summaryStartColIdx] = Math.max(colWidths[summaryStartColIdx], 15);
   colWidths[summaryStartColIdx + 1] = Math.max(colWidths[summaryStartColIdx + 1], 9);
   colWidths[summaryStartColIdx + 2] = Math.max(colWidths[summaryStartColIdx + 2], 10);
@@ -422,7 +474,7 @@ export function buildTasteTestWorkbook(
 
   ws['!cols'] = colWidths.map((wch) => ({ wch }));
 
-  // Row heights (header rows taller for readability)
+  // Row heights
   const maxRowIdx = Math.max(1 + sortedRecords.length, maxSummaryRowIdx, 2);
   ws['!rows'] = [
     { hpt: 30 }, // Row 1: Title
@@ -435,10 +487,8 @@ export function buildTasteTestWorkbook(
     e: { r: maxRowIdx, c: maxColIndex },
   });
 
-  // Merge A1 across the main table so title doesn't clip visually
-  ws['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: reasonColIdx } },
-  ];
+  // Merge A1 across the main table
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: reasonColIdx } }];
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, EXCEL_SHEET_NAME);

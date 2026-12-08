@@ -1,11 +1,24 @@
 export type Gender = 'ช' | 'ญ';
 export type PurchaseDecision = 'ซื้อ' | 'ไม่ซื้อ';
 export type Preference = 'ชอบ' | 'ไม่ชอบ' | '';
+export type AgeRange = '20-29' | '30-39' | '40-49' | '50-59' | '60+' | '';
+
+export const AGE_RANGES: Exclude<AgeRange, ''>[] = [
+  '20-29',
+  '30-39',
+  '40-49',
+  '50-59',
+  '60+',
+];
 
 export interface TasteRecord {
   id: string;
   flavor: string;
+  brand: string;
+  originCountry: string;
+  price: string; // numeric string e.g. "45" or "49.5", empty if omitted
   gender: Gender;
+  ageRange: AgeRange;
   tasterName: string;
   preference: Preference;
   decision: PurchaseDecision;
@@ -18,6 +31,7 @@ export interface ProjectConfig {
   projectName: string;
   testDate: string; // YYYY-MM-DD
   flavors: string[];
+  countries: string[];
   quickTags: string[];
   showPreferenceField: boolean;
   includePreferenceInExcel: 'auto' | 'always' | 'never';
@@ -26,6 +40,7 @@ export interface ProjectConfig {
 export interface RecentTaster {
   name: string;
   gender: Gender;
+  ageRange: AgeRange;
   lastUsedAt: number;
 }
 
@@ -42,6 +57,16 @@ export const DEFAULT_FLAVORS: string[] = [
   'รสดั้งเดิม',
   'รสชีส',
   'รสต้มยำกุ้ง',
+];
+
+export const DEFAULT_COUNTRIES: string[] = [
+  'เกาหลี',
+  'ญี่ปุ่น',
+  'จีน',
+  'ไทย',
+  'ไต้หวัน',
+  'เวียดนาม',
+  'อินโดนีเซีย',
 ];
 
 export const DEFAULT_QUICK_TAGS: string[] = [
@@ -68,6 +93,7 @@ export function createDefaultConfig(): ProjectConfig {
     projectName: 'สรุปผลการชิมบะหมี่พาลโด',
     testDate: getTodayISO(),
     flavors: [...DEFAULT_FLAVORS],
+    countries: [...DEFAULT_COUNTRIES],
     quickTags: [...DEFAULT_QUICK_TAGS],
     showPreferenceField: true,
     includePreferenceInExcel: 'auto',

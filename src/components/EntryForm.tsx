@@ -10,17 +10,23 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import type {
-  Gender,
-  Preference,
-  ProjectConfig,
-  PurchaseDecision,
-  RecentTaster,
+import {
+  AGE_RANGES,
+  type AgeRange,
+  type Gender,
+  type Preference,
+  type ProjectConfig,
+  type PurchaseDecision,
+  type RecentTaster,
 } from '../types';
 
 export interface EntryFormPayload {
   flavor: string;
+  brand: string;
+  originCountry: string;
+  price: string;
   gender: Gender;
+  ageRange: AgeRange;
   tasterName: string;
   preference: Preference;
   decision: PurchaseDecision;
@@ -31,8 +37,11 @@ interface EntryFormProps {
   config: ProjectConfig;
   recentTasters: RecentTaster[];
   selectedFlavor: string;
+  selectedCountry: string;
   onSelectFlavor: (flavor: string) => void;
+  onSelectCountry: (country: string) => void;
   onOpenAddFlavor: () => void;
+  onOpenAddCountry: () => void;
   onOpenAddQuickTag: () => void;
   onToggleShowPreference: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
@@ -43,14 +52,20 @@ export function EntryForm({
   config,
   recentTasters,
   selectedFlavor,
+  selectedCountry,
   onSelectFlavor,
+  onSelectCountry,
   onOpenAddFlavor,
+  onOpenAddCountry,
   onOpenAddQuickTag,
   onToggleShowPreference,
   onSubmit,
   onValidationError,
 }: EntryFormProps) {
+  const [brand, setBrand] = useState('');
+  const [price, setPrice] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
+  const [ageRange, setAgeRange] = useState<AgeRange>('');
   const [tasterName, setTasterName] = useState('');
   const [pinTaster, setPinTaster] = useState(false);
   const [preference, setPreference] = useState<Preference>('');
@@ -61,6 +76,9 @@ export function EntryForm({
   const handleSelectRecent = (taster: RecentTaster) => {
     setTasterName(taster.name);
     setGender(taster.gender);
+    if (taster.ageRange) {
+      setAgeRange(taster.ageRange);
+    }
     if (missingSection === 'person') setMissingSection(null);
   };
 
@@ -82,6 +100,14 @@ export function EntryForm({
     } else {
       setReason([...parts, tag].join(', '));
     }
+  };
+
+  const handlePriceChange = (raw: string) => {
+    // Allow digits and at most one decimal point
+    const cleaned = raw.replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    const normalized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+    setPrice(normalized);
   };
 
   const handleSave = () => {
@@ -110,16 +136,19 @@ export function EntryForm({
     setMissingSection(null);
     onSubmit({
       flavor: selectedFlavor,
+      brand: brand.trim(),
+      originCountry: selectedCountry,
+      price: price.trim(),
       gender,
+      ageRange,
       tasterName: trimmedName,
       preference,
       decision,
       reason: reason.trim(),
     });
 
-    // Clear only reason, decision, and preference — keep flavor selected for rapid entry
-    // If "คงชื่อไว้" is OFF, clear taster name so the next person can be typed immediately
-    // (the saved person immediately appears first in "รายชื่อผู้ชิมล่าสุด" for 1-tap reuse)
+    // Clear only reason, decision, and preference — keep product info (flavor, brand, country, price)
+    // If "คงชื่อไว้" is OFF, clear taster name so the next person can be entered quickly
     setReason('');
     setDecision('');
     setPreference('');
@@ -136,15 +165,16 @@ export function EntryForm({
       }}
       style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
     >
-      {/* 1. Flavor Selection */}
+      {/* 1. Product Info: Flavor, Brand, Import Country, Price */}
       <section className={`section-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}>
         <div className="section-header">
           <div className="section-title-group">
             <span className="step-badge">1</span>
-            <span className="section-label">เลือกรสชาติ / สินค้า</span>
+            <span className="section-label">ข้อมูลสินค้า / รสชาติ</span>
           </div>
           {selectedFlavor && <span className="section-sub">เลือกแล้ว</span>}
         </div>
+
         <div className="chips-grid">
           {config.flavors.map((flavor) => {
             const active = selectedFlavor === flavor;
@@ -172,14 +202,93 @@ export function EntryForm({
             <span>เพิ่มรสชาติ</span>
           </button>
         </div>
+
+        <div className="sub-divider" />
+
+        <div className="brand-price-row">
+          <div>
+            <label className="sub-label" htmlFor="input-brand">
+              ชื่อแบรนด์
+            </label>
+            <div className="input-wrap">
+              <input
+                id="input-brand"
+                type="text"
+                className="compact-input"
+                placeholder="เช่น พาลโด, ซัมยัง..."
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                autoComplete="off"
+              />
+              {brand && (
+                <button
+                  type="button"
+                  className="input-clear-btn"
+                  style={{ width: 28, height: 28, right: 6 }}
+                  onClick={() => setBrand('')}
+                  aria-label="ล้างชื่อแบรนด์"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="sub-label" htmlFor="input-price">
+              ราคาสินค้า
+            </label>
+            <div className="price-input-wrap">
+              <input
+                id="input-price"
+                type="text"
+                inputMode="decimal"
+                className="price-input"
+                placeholder="0"
+                value={price}
+                onChange={(e) => handlePriceChange(e.target.value)}
+                autoComplete="off"
+              />
+              <span className="price-unit">บาท</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <span className="sub-label">สินค้านำเข้าจากประเทศ</span>
+          <div className="option-chips-wrap">
+            {config.countries.map((country) => {
+              const active = selectedCountry === country;
+              return (
+                <button
+                  key={country}
+                  type="button"
+                  className={`option-chip ${active ? 'selected' : ''}`}
+                  onClick={() => onSelectCountry(active ? '' : country)}
+                >
+                  {active && <Check size={14} strokeWidth={2.8} />}
+                  <span>{country}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="option-chip add-opt"
+              onClick={onOpenAddCountry}
+            >
+              <Plus size={14} />
+              <span>เพิ่มประเทศ</span>
+            </button>
+          </div>
+        </div>
       </section>
 
-      {/* 2. Gender & Taster Name */}
+      {/* 2. Gender, Age Range & Taster Name */}
       <section className={`section-card ${missingSection === 'person' ? 'error-ring' : ''}`}>
         <div className="section-header">
           <div className="section-title-group">
             <span className="step-badge">2</span>
-            <span className="section-label">เพศ และ ชื่อผู้ชิม</span>
+            <span className="section-label">เพศ, อายุ และชื่อผู้ชิม</span>
           </div>
           <button
             type="button"
@@ -215,6 +324,25 @@ export function EntryForm({
             <span>ญ</span>
             <span className="gender-sub">หญิง</span>
           </button>
+        </div>
+
+        <div className="age-block">
+          <span className="sub-label">ช่วงอายุ (ปี)</span>
+          <div className="age-grid">
+            {AGE_RANGES.map((range) => {
+              const active = ageRange === range;
+              return (
+                <button
+                  key={range}
+                  type="button"
+                  className={`age-btn ${active ? 'selected' : ''}`}
+                  onClick={() => setAgeRange(active ? '' : range)}
+                >
+                  {range}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="input-wrap">
@@ -264,6 +392,9 @@ export function EntryForm({
                       {taster.gender}
                     </span>
                     <span>{taster.name}</span>
+                    {taster.ageRange && (
+                      <span style={{ opacity: 0.72, fontSize: 11 }}>{taster.ageRange}</span>
+                    )}
                   </button>
                 );
               })}
