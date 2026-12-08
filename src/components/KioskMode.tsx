@@ -20,6 +20,7 @@ import {
   type Preference,
   type ProjectConfig,
   type PurchaseDecision,
+  type RecentTaster,
 } from '../types';
 import { playBuy, playCardFlip, playFanfare, playNoBuy, playTap } from '../utils/sound';
 import { useThaiVoiceInput } from '../utils/voiceInput';
@@ -38,6 +39,7 @@ export interface KioskSubmitPayload {
 
 interface KioskModeProps {
   config: ProjectConfig;
+  recentTasters: RecentTaster[];
   initialFlavor: string;
   onSaveRecord: (payload: KioskSubmitPayload) => void;
   onCelebrateReveal?: () => void;
@@ -52,6 +54,7 @@ const AUTO_RESET_MS = 2800;
 
 export function KioskMode({
   config,
+  recentTasters,
   initialFlavor,
   onSaveRecord,
   onCelebrateReveal,
@@ -155,6 +158,15 @@ export function KioskMode({
     holdStartRef.current = null;
     cancelAnimationFrame(holdRafRef.current);
     setExitHoldPct(0);
+  };
+
+  const handleSelectRecent = (taster: RecentTaster) => {
+    playTap();
+    setTasterName(taster.name);
+    setGender(taster.gender);
+    if (taster.ageRange) {
+      setAgeRange(taster.ageRange);
+    }
   };
 
   const handleStep1Next = () => {
@@ -292,6 +304,39 @@ export function KioskMode({
                 <div className="kiosk-step-kicker">ขั้นตอน 1 / 4</div>
                 <h2 className="kiosk-question">สวัสดีครับ! ขอทราบข้อมูลผู้ชิมสั้นๆ 😊</h2>
               </div>
+
+              {recentTasters.length > 0 && (
+                <div className="kiosk-field-group">
+                  <span className="sub-label">เลือกชื่อที่เคยบันทึกไว้ (แตะครั้งเดียวเติมครบ)</span>
+                  <div className="recent-chips-scroll">
+                    {recentTasters.map((taster) => {
+                      const isSelected =
+                        tasterName.trim().toLowerCase() === taster.name.toLowerCase() &&
+                        gender === taster.gender;
+                      return (
+                        <button
+                          key={`${taster.name}_${taster.gender}`}
+                          type="button"
+                          className={`recent-chip ${isSelected ? 'active' : ''}`}
+                          onClick={() => handleSelectRecent(taster)}
+                        >
+                          <span
+                            className={`recent-gender-pill ${
+                              taster.gender === 'ช' ? 'male' : 'female'
+                            }`}
+                          >
+                            {taster.gender}
+                          </span>
+                          <span>{taster.name}</span>
+                          {taster.ageRange && (
+                            <span style={{ opacity: 0.72, fontSize: 11 }}>{taster.ageRange}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {config.flavors.length > 1 && (
                 <div className="kiosk-field-group">

@@ -620,6 +620,7 @@ export default function App() {
       {kioskOpen && (
         <KioskMode
           config={config}
+          recentTasters={recentTasters}
           initialFlavor={selectedFlavor}
           onSaveRecord={handleSaveKioskRecord}
           onCelebrateReveal={() => setConfettiKey(Date.now())}
