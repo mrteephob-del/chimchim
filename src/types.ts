@@ -100,7 +100,7 @@ export function getEffectiveFlavorPrice(config: ProjectConfig, flavor: string): 
 
 export function createDefaultConfig(): ProjectConfig {
   return {
-    projectName: 'สรุปผลการชิมบะหมี่พาลโด',
+    projectName: 'ผลการทดลองชิม',
     testDate: getTodayISO(),
     brand: '',
     originCountry: '',

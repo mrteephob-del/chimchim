@@ -25,7 +25,7 @@ export function Header({
           aria-label="แก้ไขชื่อโปรเจกต์และวันที่ทดสอบ"
         >
           <div className="header-title-line">
-            <h1 className="header-title">{config.projectName}</h1>
+            <h1 className="header-title">ผลการทดลองชิม</h1>
             <Pencil size={14} className="header-edit-icon" />
           </div>
           <div className="header-meta">

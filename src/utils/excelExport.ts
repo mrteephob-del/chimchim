@@ -102,7 +102,7 @@ export function buildTasteTestWorkbook(
 
   // Title in Cell A1
   const dateFormatted = formatDateDDMMYY(config.testDate);
-  const baseTitle = config.projectName.trim() || 'สรุปผลการชิมสินค้า';
+  const baseTitle = config.projectName.trim() || 'ผลการทดลองชิม';
   const titleText = baseTitle.includes('วันที่')
     ? baseTitle
     : `${baseTitle} วันที่ ${dateFormatted}`;

@@ -238,7 +238,7 @@ export function ProjectSettingsModal({
     }
     onSave({
       ...config,
-      projectName: projectName.trim() || 'สรุปผลการชิมสินค้า',
+      projectName: projectName.trim() || 'ผลการทดลองชิม',
       testDate: testDate || config.testDate,
       brand: brand.trim(),
       price: price.trim(),
@@ -269,7 +269,7 @@ export function ProjectSettingsModal({
               className="text-input"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="เช่น สรุปผลการชิมบะหมี่พาลโด"
+              placeholder="ผลการทดลองชิม"
             />
           </div>
 
