@@ -44,7 +44,6 @@ export function Header({
           type="button"
           className="export-btn"
           onClick={onExportExcel}
-          disabled={recordCount === 0}
           aria-label="ส่งออกไฟล์ Excel"
         >
           <FileSpreadsheet size={18} />

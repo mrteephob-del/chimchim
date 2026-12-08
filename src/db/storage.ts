@@ -22,6 +22,7 @@ function isIndexedDBAvailable(): boolean {
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('IndexedDB timeout')), 1500);
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -34,8 +35,18 @@ function openDatabase(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_META, { keyPath: 'key' });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      clearTimeout(timer);
+      resolve(request.result);
+    };
+    request.onerror = () => {
+      clearTimeout(timer);
+      reject(request.error);
+    };
+    request.onblocked = () => {
+      clearTimeout(timer);
+      reject(new Error('IndexedDB blocked'));
+    };
   });
 }
 
@@ -80,6 +91,13 @@ function readConfigFromLocalStorage(): ProjectConfig | null {
   } catch {
     return null;
   }
+}
+
+export function loadInitialSnapshot(): { config: ProjectConfig; records: TasteRecord[] } {
+  return {
+    config: readConfigFromLocalStorage() ?? createDefaultConfig(),
+    records: readRecordsFromLocalStorage().sort((a, b) => b.createdAt - a.createdAt),
+  };
 }
 
 export async function loadRecords(): Promise<TasteRecord[]> {

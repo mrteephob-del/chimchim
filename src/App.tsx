@@ -17,20 +17,23 @@ import {
   generateId,
   getRecentTasters,
   loadConfig,
+  loadInitialSnapshot,
   loadRecords,
   saveConfig,
   saveRecord,
 } from './db/storage';
-import { createDefaultConfig, type ProjectConfig, type TasteRecord } from './types';
+import { type ProjectConfig, type TasteRecord } from './types';
 import { exportTasteTestExcel } from './utils/excelExport';
 
 export default function App() {
-  const [config, setConfig] = useState<ProjectConfig>(createDefaultConfig);
-  const [records, setRecords] = useState<TasteRecord[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const initial = useMemo(() => loadInitialSnapshot(), []);
+  const [config, setConfig] = useState<ProjectConfig>(initial.config);
+  const [records, setRecords] = useState<TasteRecord[]>(initial.records);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('entry');
-  const [selectedFlavor, setSelectedFlavor] = useState<string>('');
+  const [selectedFlavor, setSelectedFlavor] = useState<string>(
+    initial.config.flavors[0] ?? ''
+  );
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
@@ -56,15 +59,16 @@ export default function App() {
     []
   );
 
-  // Hydrate from IndexedDB / LocalStorage on mount
+  // Reconcile from IndexedDB on mount (instant UI already hydrated from LocalStorage)
   useEffect(() => {
     let active = true;
     Promise.all([loadConfig(), loadRecords()]).then(([loadedConfig, loadedRecords]) => {
       if (!active) return;
       setConfig(loadedConfig);
       setRecords(loadedRecords);
-      setSelectedFlavor(loadedConfig.flavors[0] ?? '');
-      setHydrated(true);
+      setSelectedFlavor((prev) =>
+        prev && loadedConfig.flavors.includes(prev) ? prev : (loadedConfig.flavors[0] ?? '')
+      );
     });
     return () => {
       active = false;
@@ -216,9 +220,7 @@ export default function App() {
       />
 
       <main className="app-main">
-        {!hydrated ? (
-          <div className="empty-state">กำลังโหลดข้อมูลในเครื่อง...</div>
-        ) : activeTab === 'entry' ? (
+        {activeTab === 'entry' ? (
           <EntryForm
             config={config}
             recentTasters={recentTasters}
