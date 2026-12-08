@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   Copy,
   Download,
+  Eye,
   Plus,
   ShoppingBag,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   X,
@@ -12,13 +14,18 @@ import {
 } from 'lucide-react';
 import {
   AGE_RANGES,
+  getBlindSampleCode,
+  getEffectiveFlavorPrice,
   type AgeRange,
+  type FlavorSummaryRow,
   type Gender,
   type Preference,
   type ProjectConfig,
   type PurchaseDecision,
   type TasteRecord,
 } from '../types';
+import { playCardFlip, playFanfare } from '../utils/sound';
+import { DeliciousnessSlider } from './DeliciousnessSlider';
 
 function sanitizePriceInput(raw: string): string {
   const cleaned = raw.replace(/[^0-9.]/g, '');
@@ -638,6 +645,9 @@ export function EditRecordModal({
   const [ageRange, setAgeRange] = useState<AgeRange>(record.ageRange);
   const [tasterName, setTasterName] = useState(record.tasterName);
   const [preference, setPreference] = useState<Preference>(record.preference);
+  const [deliciousnessScore, setDeliciousnessScore] = useState<number>(
+    record.deliciousnessScore ?? 0
+  );
   const [decision, setDecision] = useState<PurchaseDecision>(record.decision);
   const [reason, setReason] = useState(record.reason);
 
@@ -660,6 +670,7 @@ export function EditRecordModal({
       ageRange,
       tasterName: tasterName.trim(),
       preference,
+      deliciousnessScore,
       decision,
       reason: reason.trim(),
       updatedAt: Date.now(),
@@ -799,6 +810,14 @@ export function EditRecordModal({
                   <span>ไม่ชอบ</span>
                 </button>
               </div>
+            </div>
+
+            <div className="form-field">
+              <label className="form-field-label">ระดับความอร่อย (1–5)</label>
+              <DeliciousnessSlider
+                value={deliciousnessScore}
+                onChange={setDeliciousnessScore}
+              />
             </div>
 
             <div className="form-field">
@@ -968,6 +987,133 @@ export function ShareSummaryModal({
               >
                 <Download size={16} />
                 <span>บันทึกรูป PNG</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </BottomSheetModal>
+  );
+}
+
+/* ---------- 3D Flip Blind Taste Test Reveal Modal ---------- */
+interface BlindRevealModalProps {
+  config: ProjectConfig;
+  summaryRows: FlavorSummaryRow[];
+  onRevealAllCelebration?: () => void;
+  onClose: () => void;
+}
+
+export function BlindRevealModal({
+  config,
+  summaryRows,
+  onRevealAllCelebration,
+  onClose,
+}: BlindRevealModalProps) {
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const allRevealed =
+    config.flavors.length > 0 && config.flavors.every((f) => Boolean(revealed[f]));
+
+  const toggleCard = (flavor: string) => {
+    playCardFlip();
+    setRevealed((prev) => ({ ...prev, [flavor]: !prev[flavor] }));
+  };
+
+  const handleRevealAll = () => {
+    if (allRevealed) {
+      setRevealed({});
+      return;
+    }
+    playFanfare();
+    onRevealAllCelebration?.();
+    config.flavors.forEach((f, idx) => {
+      window.setTimeout(() => {
+        setRevealed((prev) => ({ ...prev, [f]: true }));
+      }, idx * 120);
+    });
+  };
+
+  return (
+    <BottomSheetModal title="เฉลยรหัสตัวอย่าง (Blind Test)" onClose={onClose}>
+      {(requestClose) => (
+        <>
+          <div className="modal-body">
+            <p className="reveal-hint">
+              แตะทีละการ์ดเพื่อพลิกเฉลยแบบ 3D หรือกดปุ่มด้านล่างเพื่อเปิดเฉลยพร้อมกันทั้งหมด
+            </p>
+
+            {config.flavors.length === 0 ? (
+              <div className="empty-state">ยังไม่มีรายการรสชาติ</div>
+            ) : (
+              <div className="reveal-cards-grid">
+                {config.flavors.map((flavor) => {
+                  const code = getBlindSampleCode(config.flavors, flavor);
+                  const isFlipped = Boolean(revealed[flavor]);
+                  const price = getEffectiveFlavorPrice(config, flavor);
+                  const row = summaryRows.find((r) => r.flavor === flavor);
+
+                  return (
+                    <button
+                      key={flavor}
+                      type="button"
+                      className={`flip-card ${isFlipped ? 'flipped' : ''}`}
+                      onClick={() => toggleCard(flavor)}
+                    >
+                      <div className="flip-card-inner">
+                        {/* Mystery Front */}
+                        <div className="flip-face flip-front">
+                          <span className="flip-front-emoji">🙈</span>
+                          <span className="flip-front-code">{code}</span>
+                          <span className="flip-front-tap">
+                            <Eye size={13} />
+                            แตะเพื่อเฉลย
+                          </span>
+                        </div>
+
+                        {/* Revealed Back */}
+                        <div className="flip-face flip-back">
+                          <span className="flip-back-code">{code} คือ</span>
+                          <span className="flip-back-flavor">{flavor}</span>
+                          <div className="flip-back-meta">
+                            {config.brand && <span>{config.brand}</span>}
+                            {price && <span>{price} บาท</span>}
+                          </div>
+                          {row && (
+                            <span className="flip-back-stat">
+                              ซื้อ {(row.buyPercent * 100).toFixed(0)}% ({row.buyCount}/{row.totalCount})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="modal-footer">
+            <div className="modal-actions">
+              <button type="button" className="btn-secondary" onClick={requestClose}>
+                ปิด
+              </button>
+              <button
+                type="button"
+                className="btn-primary ripple-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  background: allRevealed
+                    ? undefined
+                    : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                }}
+                onClick={handleRevealAll}
+                disabled={config.flavors.length === 0}
+              >
+                <Sparkles size={16} />
+                <span>{allRevealed ? 'คว่ำการ์ดทั้งหมด' : 'เฉลยทั้งหมด!'}</span>
               </button>
             </div>
           </div>

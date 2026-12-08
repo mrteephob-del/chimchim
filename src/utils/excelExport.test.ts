@@ -8,6 +8,7 @@ import {
 } from '../db/storage';
 import {
   createDefaultConfig,
+  getBlindSampleCode,
   getEffectiveFlavorPrice,
   type ProjectConfig,
   type TasteRecord,
@@ -231,5 +232,30 @@ describe('storage helpers', () => {
     expect(lineText).toContain('พาลโด');
     expect(lineText).toContain('🏆 อันดับ 1: รสเผ็ดเกาหลี');
     expect(lineText).toContain('เส้นนุ่ม (2)');
+  });
+
+  it('generates blind sample codes A, B, C and exports deliciousness AVERAGEIFS formula when rated', () => {
+    const flavors = ['รสเผ็ดเกาหลี', 'รสชีส', 'รสต้มยำกุ้ง'];
+    expect(getBlindSampleCode(flavors, 'รสเผ็ดเกาหลี')).toBe('ตัวอย่าง A');
+    expect(getBlindSampleCode(flavors, 'รสชีส')).toBe('ตัวอย่าง B');
+    expect(getBlindSampleCode(flavors, 'รสต้มยำกุ้ง')).toBe('ตัวอย่าง C');
+
+    const records: TasteRecord[] = [
+      makeRecord({ id: '1', flavor: 'รสชีส', deliciousnessScore: 5, decision: 'ซื้อ' }),
+      makeRecord({ id: '2', flavor: 'รสชีส', deliciousnessScore: 3, decision: 'ไม่ซื้อ' }),
+    ];
+    const cfg: ProjectConfig = {
+      ...createDefaultConfig(),
+      flavors,
+      includePreferenceInExcel: 'never',
+    };
+    const res = buildTasteTestWorkbook(records, cfg);
+    expect(res.includeDeliciousness).toBe(true);
+    const ws = res.workbook.Sheets[EXCEL_SHEET_NAME];
+    // H2 = ความอร่อย (1-5), I2 = ซื้อ/ไม่ซื้อ, J2 = เหตุผล, K = blank, L..Q = summary
+    expect(ws['H2'].v).toBe('ความอร่อย (1-5)');
+    expect(ws['Q2'].v).toBe('เฉลี่ยอร่อย');
+    expect(ws['Q3'].f).toBe('IFERROR(AVERAGEIFS($H$3:$H$4, $A$3:$A$4, L3), 0)');
+    expect(ws['Q3'].v).toBe(4);
   });
 });

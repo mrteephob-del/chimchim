@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Eye,
   Lock,
   Mic,
   MicOff,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   AGE_RANGES,
+  getBlindSampleCode,
   getEffectiveFlavorPrice,
   type AgeRange,
   type Gender,
@@ -19,8 +21,9 @@ import {
   type ProjectConfig,
   type PurchaseDecision,
 } from '../types';
-import { playBuy, playFanfare, playNoBuy, playTap } from '../utils/sound';
+import { playBuy, playCardFlip, playFanfare, playNoBuy, playTap } from '../utils/sound';
 import { useThaiVoiceInput } from '../utils/voiceInput';
+import { DeliciousnessSlider } from './DeliciousnessSlider';
 
 export interface KioskSubmitPayload {
   flavor: string;
@@ -28,6 +31,7 @@ export interface KioskSubmitPayload {
   ageRange: AgeRange;
   tasterName: string;
   preference: Preference;
+  deliciousnessScore: number;
   decision: PurchaseDecision;
   reason: string;
 }
@@ -36,6 +40,7 @@ interface KioskModeProps {
   config: ProjectConfig;
   initialFlavor: string;
   onSaveRecord: (payload: KioskSubmitPayload) => void;
+  onCelebrateReveal?: () => void;
   onExit: () => void;
   onToastError: (message: string) => void;
 }
@@ -43,12 +48,13 @@ interface KioskModeProps {
 type KioskStep = 1 | 2 | 3 | 4 | 'thanks';
 
 const HOLD_TO_EXIT_MS = 1000;
-const AUTO_RESET_MS = 2600;
+const AUTO_RESET_MS = 2800;
 
 export function KioskMode({
   config,
   initialFlavor,
   onSaveRecord,
+  onCelebrateReveal,
   onExit,
   onToastError,
 }: KioskModeProps) {
@@ -58,18 +64,20 @@ export function KioskMode({
   const [ageRange, setAgeRange] = useState<AgeRange>('');
   const [tasterName, setTasterName] = useState('');
   const [preference, setPreference] = useState<Preference>('');
+  const [deliciousnessScore, setDeliciousnessScore] = useState<number>(0);
   const [reason, setReason] = useState('');
   const [lastCustomerName, setLastCustomerName] = useState('');
+  const [kioskRevealed, setKioskRevealed] = useState(false);
 
   // Staff long-press exit progress (0..100)
   const [exitHoldPct, setExitHoldPct] = useState(0);
   const holdStartRef = useRef<number | null>(null);
   const holdRafRef = useRef<number>(0);
-
-  const autoAdvanceTimerRef = useRef<number | null>(null);
   const autoResetTimerRef = useRef<number | null>(null);
 
+  const isBlind = Boolean(config.blindMode);
   const activePrice = getEffectiveFlavorPrice(config, flavor);
+  const displayFlavor = isBlind ? getBlindSampleCode(config.flavors, flavor) : flavor;
 
   const voice = useThaiVoiceInput({
     onFinalText: (spoken) => {
@@ -88,7 +96,6 @@ export function KioskMode({
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
-      if (autoAdvanceTimerRef.current) window.clearTimeout(autoAdvanceTimerRef.current);
       if (autoResetTimerRef.current) window.clearTimeout(autoResetTimerRef.current);
       cancelAnimationFrame(holdRafRef.current);
     };
@@ -104,13 +111,15 @@ export function KioskMode({
     setAgeRange('');
     setTasterName('');
     setPreference('');
+    setDeliciousnessScore(0);
     setReason('');
+    setKioskRevealed(false);
     setStep(1);
   };
 
-  // Auto-reset timer on Thank You screen
+  // Auto-reset timer on Thank You screen (only when NOT in blind reveal mode so customer can flip card!)
   useEffect(() => {
-    if (step !== 'thanks') return;
+    if (step !== 'thanks' || isBlind) return;
     autoResetTimerRef.current = window.setTimeout(() => {
       resetForNextCustomer();
     }, AUTO_RESET_MS);
@@ -120,7 +129,7 @@ export function KioskMode({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [step, isBlind]);
 
   // Hold-to-exit handlers for staff
   const startExitHold = () => {
@@ -167,11 +176,10 @@ export function KioskMode({
 
   const handleChoosePreference = (pref: 'ชอบ' | 'ไม่ชอบ') => {
     playTap();
-    setPreference(pref);
-    if (autoAdvanceTimerRef.current) window.clearTimeout(autoAdvanceTimerRef.current);
-    autoAdvanceTimerRef.current = window.setTimeout(() => {
-      setStep(3);
-    }, 280);
+    setPreference((prev) => (prev === pref ? '' : pref));
+    if (deliciousnessScore === 0) {
+      setDeliciousnessScore(pref === 'ชอบ' ? 4 : 2);
+    }
   };
 
   const isTagActive = (tag: string): boolean => {
@@ -204,17 +212,27 @@ export function KioskMode({
     }
     const cleanName = tasterName.trim();
     setLastCustomerName(cleanName);
+    setKioskRevealed(false);
     onSaveRecord({
       flavor,
       gender: gender || 'ช',
       ageRange,
       tasterName: cleanName,
       preference,
+      deliciousnessScore,
       decision,
       reason: reason.trim(),
     });
     window.setTimeout(() => playFanfare(), 160);
     setStep('thanks');
+  };
+
+  const handleFlipKioskReveal = () => {
+    playCardFlip();
+    if (!kioskRevealed) {
+      onCelebrateReveal?.();
+    }
+    setKioskRevealed((prev) => !prev);
   };
 
   const stepNumber = step === 'thanks' ? 4 : step;
@@ -227,9 +245,11 @@ export function KioskMode({
           <div className="kiosk-sample-badge">
             <span className="kiosk-sample-dot" />
             <span className="kiosk-sample-text">
-              {config.brand ? `${config.brand} · ` : ''}
-              {flavor}
-              {activePrice ? ` · ${activePrice}฿` : ''}
+              {isBlind
+                ? `🙈 โหมดปิดตา · ${displayFlavor}`
+                : `${config.brand ? `${config.brand} · ` : ''}${flavor}${
+                    activePrice ? ` · ${activePrice}฿` : ''
+                  }`}
             </span>
           </div>
 
@@ -275,11 +295,14 @@ export function KioskMode({
 
               {config.flavors.length > 1 && (
                 <div className="kiosk-field-group">
-                  <span className="sub-label">รสชาติที่คุณกำลังชิม</span>
+                  <span className="sub-label">
+                    {isBlind ? 'ตัวอย่างที่คุณกำลังชิม' : 'รสชาติที่คุณกำลังชิม'}
+                  </span>
                   <div className="chips-grid">
                     {config.flavors.map((f) => {
                       const active = flavor === f;
                       const p = getEffectiveFlavorPrice(config, f);
+                      const label = isBlind ? getBlindSampleCode(config.flavors, f) : f;
                       return (
                         <button
                           key={f}
@@ -291,8 +314,8 @@ export function KioskMode({
                           }}
                         >
                           {active && <Check size={14} strokeWidth={2.8} />}
-                          <span>{f}</span>
-                          {p && <span className="flavor-chip-price">{p}฿</span>}
+                          <span>{label}</span>
+                          {!isBlind && p && <span className="flavor-chip-price">{p}฿</span>}
                         </button>
                       );
                     })}
@@ -383,11 +406,11 @@ export function KioskMode({
               <div className="kiosk-hero-heading center">
                 <div className="kiosk-step-kicker">ขั้นตอน 2 / 4</div>
                 <h2 className="kiosk-question">
-                  ชิม &ldquo;{flavor}&rdquo; แล้วรู้สึกยังไงบ้างครับ?
+                  ชิม &ldquo;{displayFlavor}&rdquo; แล้วอร่อยแค่ไหนครับ?
                 </h2>
               </div>
 
-              <div className="kiosk-big-emoji-grid">
+              <div className="kiosk-big-emoji-grid compact-height">
                 <button
                   type="button"
                   className={`kiosk-emoji-card like ripple-btn ${
@@ -395,7 +418,7 @@ export function KioskMode({
                   }`}
                   onClick={() => handleChoosePreference('ชอบ')}
                 >
-                  <span className="kiosk-big-emoji">😍</span>
+                  <span className="kiosk-big-emoji small">😍</span>
                   <span className="kiosk-emoji-label">ชอบเลย!</span>
                 </button>
 
@@ -406,9 +429,18 @@ export function KioskMode({
                   }`}
                   onClick={() => handleChoosePreference('ไม่ชอบ')}
                 >
-                  <span className="kiosk-big-emoji">😅</span>
+                  <span className="kiosk-big-emoji small">😅</span>
                   <span className="kiosk-emoji-label">ยังไม่ค่อยโดน</span>
                 </button>
+              </div>
+
+              <div className="kiosk-field-group">
+                <DeliciousnessSlider
+                  value={deliciousnessScore}
+                  onChange={setDeliciousnessScore}
+                  size="large"
+                  allowClear={false}
+                />
               </div>
 
               <div className="kiosk-nav-footer">
@@ -425,13 +457,13 @@ export function KioskMode({
                 </button>
                 <button
                   type="button"
-                  className="btn-primary kiosk-next-btn"
+                  className="btn-primary kiosk-next-btn ripple-btn"
                   onClick={() => {
                     playTap();
                     setStep(3);
                   }}
                 >
-                  <span>ข้ามไปข้อถัดไป</span>
+                  <span>ถัดไป</span>
                   <ArrowRight size={18} />
                 </button>
               </div>
@@ -532,9 +564,9 @@ export function KioskMode({
               <div className="kiosk-hero-heading center">
                 <div className="kiosk-step-kicker">ขั้นตอนสุดท้าย 4 / 4</div>
                 <h2 className="kiosk-question">
-                  {activePrice
+                  {!isBlind && activePrice
                     ? `ถ้าวางขายราคา ${activePrice} บาท คุณจะซื้อไหมครับ?`
-                    : `คุณสนใจซื้อ "${flavor}" ไหมครับ?`}
+                    : `คุณสนใจซื้อ "${displayFlavor}" ไหมครับ?`}
                 </h2>
               </div>
 
@@ -577,22 +609,53 @@ export function KioskMode({
           {step === 'thanks' && (
             <div key="step-thanks" className="kiosk-thanks-view">
               <div className="kiosk-thanks-badge">
-                <CheckCircle2 size={54} strokeWidth={2.2} />
+                <CheckCircle2 size={50} strokeWidth={2.2} />
               </div>
               <div className="kiosk-thanks-sparkles">
-                <Sparkles size={18} />
+                <Sparkles size={16} />
                 <span>บันทึกเรียบร้อยแล้ว</span>
               </div>
               <h2 className="kiosk-thanks-title">
                 ขอบคุณคุณ {lastCustomerName} ที่ร่วมชิมครับ! 🙏
               </h2>
-              <p className="kiosk-thanks-sub">
-                ความคิดเห็นของคุณมีค่ามากสำหรับการพัฒนาสินค้าของเรา
-              </p>
 
-              <div className="kiosk-reset-track" aria-hidden="true">
-                <div className="kiosk-reset-fill" />
-              </div>
+              {isBlind ? (
+                <div style={{ width: '100%', maxWidth: 320, margin: '8px 0' }}>
+                  <button
+                    type="button"
+                    className={`flip-card kiosk-single-flip ${kioskRevealed ? 'flipped' : ''}`}
+                    onClick={handleFlipKioskReveal}
+                  >
+                    <div className="flip-card-inner">
+                      <div className="flip-face flip-front">
+                        <span className="flip-front-emoji">🙈</span>
+                        <span className="flip-front-code">{displayFlavor}</span>
+                        <span className="flip-front-tap">
+                          <Eye size={14} />
+                          แตะเพื่อพลิกเฉลย!
+                        </span>
+                      </div>
+                      <div className="flip-face flip-back">
+                        <span className="flip-back-code">{displayFlavor} ที่คุณชิมคือ</span>
+                        <span className="flip-back-flavor">{flavor}</span>
+                        <div className="flip-back-meta">
+                          {config.brand && <span>{config.brand}</span>}
+                          {activePrice && <span>{activePrice} บาท</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="kiosk-thanks-sub">
+                    ความคิดเห็นของคุณมีค่ามากสำหรับการพัฒนาสินค้าของเรา
+                  </p>
+                  <div className="kiosk-reset-track" aria-hidden="true">
+                    <div className="kiosk-reset-fill" />
+                  </div>
+                </>
+              )}
 
               <button
                 type="button"

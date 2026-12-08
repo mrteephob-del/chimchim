@@ -113,3 +113,20 @@ export function playFanfare(): void {
 export function playDelete(): void {
   playTone(420, 240, 0.09, 0.055, 'sine', 0);
 }
+
+export function playScoreTone(score: number): void {
+  // Ascending pentatonic scale from 1 to 5
+  const freqs: Record<number, number> = {
+    1: 329.63, // E4
+    2: 392.0,  // G4
+    3: 493.88, // B4
+    4: 587.33, // D5
+    5: 783.99, // G5
+  };
+  const freq = freqs[score] ?? 523.25;
+  playTone(freq, freq * 1.04, 0.09, 0.075, 'triangle', 0);
+}
+
+export function playCardFlip(): void {
+  playTone(480, 760, 0.12, 0.075, 'sine', 0);
+}

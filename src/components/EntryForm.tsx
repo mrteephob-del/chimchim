@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Check,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Mic,
   MicOff,
   Pin,
@@ -9,16 +11,16 @@ import {
   Settings2,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   X,
   XCircle,
 } from 'lucide-react';
 import { getTastedFlavorsForTaster } from '../db/storage';
-import { playBuy, playNoBuy, playTap } from '../utils/sound';
-import { useThaiVoiceInput } from '../utils/voiceInput';
 import {
   AGE_RANGES,
+  getBlindSampleCode,
   getEffectiveFlavorPrice,
   type AgeRange,
   type Gender,
@@ -28,6 +30,9 @@ import {
   type RecentTaster,
   type TasteRecord,
 } from '../types';
+import { playBuy, playNoBuy, playTap } from '../utils/sound';
+import { useThaiVoiceInput } from '../utils/voiceInput';
+import { DeliciousnessSlider } from './DeliciousnessSlider';
 
 export interface EntryFormPayload {
   flavor: string;
@@ -35,6 +40,7 @@ export interface EntryFormPayload {
   ageRange: AgeRange;
   tasterName: string;
   preference: Preference;
+  deliciousnessScore: number;
   decision: PurchaseDecision;
   reason: string;
   autoAdvance: boolean;
@@ -46,6 +52,8 @@ interface EntryFormProps {
   recentTasters: RecentTaster[];
   selectedFlavor: string;
   onSelectFlavor: (flavor: string) => void;
+  onToggleBlindMode: () => void;
+  onOpenBlindReveal: () => void;
   onOpenProjectSettings: () => void;
   onOpenKioskMode: () => void;
   onOpenAddFlavor: () => void;
@@ -74,6 +82,8 @@ export function EntryForm({
   recentTasters,
   selectedFlavor,
   onSelectFlavor,
+  onToggleBlindMode,
+  onOpenBlindReveal,
   onOpenProjectSettings,
   onOpenKioskMode,
   onOpenAddFlavor,
@@ -87,6 +97,7 @@ export function EntryForm({
   const [tasterName, setTasterName] = useState('');
   const [pinTaster, setPinTaster] = useState(false);
   const [preference, setPreference] = useState<Preference>('');
+  const [deliciousnessScore, setDeliciousnessScore] = useState<number>(0);
   const [decision, setDecision] = useState<PurchaseDecision | ''>('');
   const [reason, setReason] = useState('');
   const [missingSection, setMissingSection] = useState<string | null>(null);
@@ -96,8 +107,14 @@ export function EntryForm({
   const personRef = useRef<HTMLElement>(null);
   const decisionRef = useRef<HTMLElement>(null);
 
+  const isBlind = Boolean(config.blindMode);
   const hasProductMeta = Boolean(config.brand || config.originCountry);
   const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
+  const activeDisplayFlavor = selectedFlavor
+    ? isBlind
+      ? getBlindSampleCode(config.flavors, selectedFlavor)
+      : selectedFlavor
+    : '';
 
   const voice = useThaiVoiceInput({
     onFinalText: (spoken) => {
@@ -111,7 +128,7 @@ export function EntryForm({
   });
 
   const step1Done = Boolean(gender && tasterName.trim());
-  const step2Done = Boolean(preference);
+  const step2Done = Boolean(preference || deliciousnessScore > 0);
   const step3Done = Boolean(reason.trim());
   const step4Done = Boolean(decision);
 
@@ -203,15 +220,17 @@ export function EntryForm({
       ageRange,
       tasterName: trimmedName,
       preference,
+      deliciousnessScore,
       decision,
       reason: reason.trim(),
       autoAdvance: pinTaster,
     });
 
-    // Clear only reason, decision, and preference
+    // Clear only reason, decision, preference, and deliciousness score
     setReason('');
     setDecision('');
     setPreference('');
+    setDeliciousnessScore(0);
     if (!pinTaster) {
       setTasterName('');
     }
@@ -228,11 +247,15 @@ export function EntryForm({
       {/* Active Brand & Multi-Flavor Bar */}
       <section
         ref={flavorRef}
-        className={`section-card sample-strip-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}
+        className={`section-card sample-strip-card ${isBlind ? 'blind-active-card' : ''} ${
+          missingSection === 'flavor' ? 'error-ring' : ''
+        }`}
       >
         <div className="sample-strip-top">
           <div className="product-bar-summary">
-            {hasProductMeta ? (
+            {isBlind ? (
+              <span className="blind-status-pill">🙈 โหมดปิดตา</span>
+            ) : hasProductMeta ? (
               <>
                 {config.brand && <span className="product-summary-pill">{config.brand}</span>}
                 {config.originCountry && (
@@ -244,11 +267,36 @@ export function EntryForm({
             )}
             {tasterName.trim() && tastedInConfiguredCount > 0 && (
               <span key={tastedInConfiguredCount} className="taster-progress-pill">
-                ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length} รส
+                ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length}
               </span>
             )}
           </div>
           <div className="sample-strip-actions">
+            <button
+              type="button"
+              className={`blind-toggle-btn ${isBlind ? 'active' : ''}`}
+              onClick={() => {
+                playTap();
+                onToggleBlindMode();
+              }}
+              title={isBlind ? 'ปิดโหมดปิดตา' : 'เปิดโหมดชิมปิดตา (ซ่อนแบรนด์และชื่อรส)'}
+            >
+              {isBlind ? <EyeOff size={13} /> : <Eye size={13} />}
+              <span>ปิดตา</span>
+            </button>
+            {isBlind && config.flavors.length > 0 && (
+              <button
+                type="button"
+                className="reveal-trigger-btn ripple-btn"
+                onClick={() => {
+                  playTap();
+                  onOpenBlindReveal();
+                }}
+              >
+                <Sparkles size={13} />
+                <span>เฉลย</span>
+              </button>
+            )}
             <button
               type="button"
               className="kiosk-launch-btn ripple-btn"
@@ -260,15 +308,16 @@ export function EntryForm({
               title="เปิดโหมดส่งให้ลูกค้าจิ้มเอง"
             >
               <Smartphone size={13} />
-              <span>โหมดลูกค้า</span>
+              <span>ลูกค้า</span>
             </button>
             <button
               type="button"
               className="product-bar-action"
               onClick={onOpenProjectSettings}
+              aria-label="ตั้งค่าสินค้า"
             >
               <Settings2 size={13} />
-              <span>ตั้งค่าสินค้า</span>
+              <span>ตั้งค่า</span>
             </button>
           </div>
         </div>
@@ -278,6 +327,9 @@ export function EntryForm({
             const active = selectedFlavor === flavor;
             const tasted = tastedFlavors.has(flavor);
             const flavorPrice = getEffectiveFlavorPrice(config, flavor);
+            const displayLabel = isBlind
+              ? getBlindSampleCode(config.flavors, flavor)
+              : flavor;
             return (
               <button
                 key={flavor}
@@ -294,8 +346,10 @@ export function EntryForm({
                 ) : tasted ? (
                   <span className="tasted-dot" title="ผู้ชิมคนนี้ชิมรสนี้แล้ว" />
                 ) : null}
-                <span>{flavor}</span>
-                {flavorPrice && <span className="flavor-chip-price">{flavorPrice}฿</span>}
+                <span>{displayLabel}</span>
+                {!isBlind && flavorPrice && (
+                  <span className="flavor-chip-price">{flavorPrice}฿</span>
+                )}
               </button>
             );
           })}
@@ -444,19 +498,19 @@ export function EntryForm({
         </div>
       </section>
 
-      {/* 2. ความชอบ */}
+      {/* 2. ความชอบ & ระดับความอร่อย */}
       <section className="section-card">
         <div className="section-header">
           <div className="section-title-group">
             <span className={`step-num ${step2Done ? 'done' : ''}`}>
               {step2Done ? <Check size={13} strokeWidth={3} /> : '2'}
             </span>
-            <span className="section-label">ความชอบ</span>
+            <span className="section-label">ความชอบ &amp; ความอร่อย</span>
           </div>
           <span className="section-sub">แตะซ้ำเพื่อยกเลิก</span>
         </div>
 
-        <div className="pref-row">
+        <div className="pref-row" style={{ marginBottom: 12 }}>
           <button
             type="button"
             className={`pref-btn ${preference === 'ชอบ' ? 'selected-like' : ''}`}
@@ -480,6 +534,11 @@ export function EntryForm({
             <span>ไม่ชอบ</span>
           </button>
         </div>
+
+        <DeliciousnessSlider
+          value={deliciousnessScore}
+          onChange={setDeliciousnessScore}
+        />
       </section>
 
       {/* 3. เหตุผล */}
@@ -576,10 +635,10 @@ export function EntryForm({
             </span>
             <span className="section-label">การตัดสินใจซื้อ</span>
           </div>
-          {(selectedFlavor || activeFlavorPrice) && (
+          {(activeDisplayFlavor || (!isBlind && activeFlavorPrice)) && (
             <span className="section-sub">
-              {selectedFlavor}
-              {activeFlavorPrice ? ` · ${activeFlavorPrice} บาท` : ''}
+              {activeDisplayFlavor}
+              {!isBlind && activeFlavorPrice ? ` · ${activeFlavorPrice} บาท` : ''}
             </span>
           )}
         </div>

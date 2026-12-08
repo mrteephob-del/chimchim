@@ -3162,6 +3162,421 @@ button {
   }
 }
 
+/* Blind Taste Test Controls & 3D Flip Reveal Cards */
+.blind-active-card {
+  border-color: #a855f7;
+  background: linear-gradient(180deg, #faf5ff 0%, #ffffff 100%);
+}
+
+.blind-status-pill {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3e8ff 0%, #ede9fe 100%);
+  color: #6b21a8;
+  border: 1px solid #d8b4fe;
+}
+
+.blind-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  transition: transform 0.14s var(--ease-spring), background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.blind-toggle-btn:active {
+  transform: scale(0.93);
+}
+
+.blind-toggle-btn.active {
+  background: linear-gradient(135deg, #7e22ce 0%, #6b21a8 100%);
+  border-color: #6b21a8;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(126, 34, 206, 0.28);
+}
+
+.reveal-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.3);
+  transition: transform 0.14s var(--ease-spring);
+}
+
+.reveal-trigger-btn:active {
+  transform: scale(0.93);
+}
+
+.reveal-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.reveal-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 11px;
+}
+
+.flip-card {
+  width: 100%;
+  height: 152px;
+  perspective: 1000px;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+}
+
+.flip-card.kiosk-single-flip {
+  height: 176px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.flip-card.flipped .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 12px;
+}
+
+.flip-front {
+  background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 55%, #6d28d9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(76, 29, 149, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.flip-front-emoji {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.flip-front-code {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.flip-front-tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #f3e8ff;
+  margin-top: 2px;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  border: 2px solid #22c55e;
+  color: #0f172a;
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.22);
+}
+
+.flip-back-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.flip-back-flavor {
+  font-size: 18px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.flip-back-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.flip-back-stat {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* Interactive Deliciousness Slider (1-5 Emoji Morph) */
+.taste-slider-box {
+  border-radius: 14px;
+  padding: 11px 12px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.taste-slider-box.has-value {
+  background: var(--slider-bg);
+  border-color: var(--slider-accent);
+}
+
+.taste-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.taste-slider-mood {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.taste-slider-emoji {
+  font-size: 30px;
+  line-height: 1;
+  display: inline-block;
+  animation: chipPop 0.3s var(--ease-spring);
+}
+
+.taste-slider-box.large .taste-slider-emoji {
+  font-size: 40px;
+}
+
+.taste-slider-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.taste-slider-box.has-value .taste-slider-title {
+  color: var(--slider-accent);
+}
+
+.taste-slider-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.taste-range-wrap {
+  padding: 4px 2px 10px;
+}
+
+.taste-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--slider-accent) 0%,
+    var(--slider-accent) var(--slider-pct),
+    var(--border-strong) var(--slider-pct),
+    var(--border-strong) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.taste-range-input.idle {
+  background: var(--border-strong);
+}
+
+.taste-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--slider-accent);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+  transition: transform 0.15s var(--ease-spring);
+}
+
+.taste-range-input::-webkit-slider-thumb:active {
+  transform: scale(1.18);
+}
+
+.taste-range-input::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--slider-accent);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+}
+
+.taste-steps-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.taste-step-pill {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  transition: transform 0.15s var(--ease-spring), border-color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+
+.taste-step-pill:active {
+  transform: scale(0.92);
+}
+
+.taste-step-pill.active {
+  border-color: var(--slider-accent);
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+  transform: translateY(-2px);
+  animation: chipPop 0.26s var(--ease-spring);
+}
+
+.taste-step-emoji {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.taste-slider-box.large .taste-step-emoji {
+  font-size: 22px;
+}
+
+.taste-step-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.taste-step-pill.active .taste-step-num {
+  color: var(--slider-accent);
+}
+
+/* Score Badges on Summary & Records */
+.badge-score {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.score-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+.kiosk-big-emoji-grid.compact-height .kiosk-emoji-card {
+  min-height: 118px;
+  padding: 14px 10px;
+  gap: 6px;
+}
+
+.kiosk-big-emoji.small {
+  font-size: 40px;
+}
+
+:root[data-theme='dark'] .blind-active-card {
+  border-color: #a855f7;
+  background: linear-gradient(180deg, rgba(126, 34, 206, 0.2) 0%, #131c31 100%);
+}
+
+:root[data-theme='dark'] .blind-status-pill {
+  background: rgba(168, 85, 247, 0.22);
+  color: #e9d5ff;
+  border-color: rgba(192, 132, 252, 0.45);
+}
+
+:root[data-theme='dark'] .flip-back {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+  border-color: #34d399;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .flip-back-code {
+  color: #a7f3d0;
+}
+
+:root[data-theme='dark'] .flip-back-flavor {
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .flip-back-meta {
+  color: #d1fae5;
+}
+
+:root[data-theme='dark'] .taste-step-pill.active {
+  background: #1e293b;
+}
+
+:root[data-theme='dark'] .badge-score,
+:root[data-theme='dark'] .score-inline-pill {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
 /* Keyframes */
 @keyframes pulseDot {
   0% {

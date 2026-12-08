@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { TasteRecord } from '../types';
+import { getDeliciousnessEmoji, type TasteRecord } from '../types';
 import { formatTimeShort } from '../utils/dateFormat';
 
 interface SwipeableRecordCardProps {
@@ -111,6 +111,11 @@ export function SwipeableRecordCard({
                 {record.preference}
               </span>
             )}
+            {record.deliciousnessScore ? (
+              <span className="badge-score">
+                {getDeliciousnessEmoji(record.deliciousnessScore)} {record.deliciousnessScore}/5
+              </span>
+            ) : null}
           </div>
           <div className="record-actions">
             <button

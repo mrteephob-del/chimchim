@@ -114,6 +114,12 @@ function normalizeRecord(raw: Partial<TasteRecord>): TasteRecord {
     ageRange: raw.ageRange ?? '',
     tasterName: raw.tasterName ?? '',
     preference: raw.preference ?? '',
+    deliciousnessScore:
+      typeof raw.deliciousnessScore === 'number' &&
+      raw.deliciousnessScore >= 1 &&
+      raw.deliciousnessScore <= 5
+        ? Math.round(raw.deliciousnessScore)
+        : 0,
     decision: raw.decision === 'ไม่ซื้อ' ? 'ไม่ซื้อ' : 'ซื้อ',
     reason: raw.reason ?? '',
     createdAt: raw.createdAt ?? Date.now(),
@@ -339,15 +345,21 @@ export function computeFlavorSummary(
   records: TasteRecord[],
   configuredFlavors: string[] = []
 ): FlavorSummaryRow[] {
-  const map = new Map<string, { buy: number; noBuy: number }>();
+  const map = new Map<
+    string,
+    { buy: number; noBuy: number; scoreSum: number; scoreCount: number }
+  >();
 
-  // Preserve order of configured flavors that have records first, then any extra flavors in records
   for (const r of records) {
-    const entry = map.get(r.flavor) ?? { buy: 0, noBuy: 0 };
+    const entry = map.get(r.flavor) ?? { buy: 0, noBuy: 0, scoreSum: 0, scoreCount: 0 };
     if (r.decision === 'ซื้อ') {
       entry.buy += 1;
     } else {
       entry.noBuy += 1;
+    }
+    if (r.deliciousnessScore && r.deliciousnessScore >= 1 && r.deliciousnessScore <= 5) {
+      entry.scoreSum += r.deliciousnessScore;
+      entry.scoreCount += 1;
     }
     map.set(r.flavor, entry);
   }
@@ -373,6 +385,8 @@ export function computeFlavorSummary(
       noBuyCount: counts.noBuy,
       totalCount: total,
       buyPercent: total === 0 ? 0 : counts.buy / total,
+      avgDeliciousness:
+        counts.scoreCount > 0 ? counts.scoreSum / counts.scoreCount : null,
     };
   });
 }

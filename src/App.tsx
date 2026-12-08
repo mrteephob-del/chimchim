@@ -7,6 +7,7 @@ import { KioskMode, type KioskSubmitPayload } from './components/KioskMode';
 import {
   AddFlavorModal,
   AddTextModal,
+  BlindRevealModal,
   ConfirmClearModal,
   EditRecordModal,
   ProjectSettingsModal,
@@ -80,6 +81,7 @@ export default function App() {
   const [confettiKey, setConfettiKey] = useState<number>(0);
   const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
   const [kioskOpen, setKioskOpen] = useState<boolean>(false);
+  const [showBlindReveal, setShowBlindReveal] = useState<boolean>(false);
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
@@ -173,6 +175,17 @@ export default function App() {
     });
   }, []);
 
+  const handleToggleBlindMode = useCallback(async () => {
+    const nextBlind = !config.blindMode;
+    await persistConfig({ ...config, blindMode: nextBlind });
+    showToast(
+      nextBlind
+        ? 'เปิดโหมดปิดตาแล้ว 🙈 (ซ่อนแบรนด์และชื่อรสเป็น ตัวอย่าง A, B...)'
+        : 'ปิดโหมดปิดตาแล้ว — แสดงชื่อรสชาติจริง',
+      'info'
+    );
+  }, [config, persistConfig, showToast]);
+
   const handleAddRecord = useCallback(
     async (payload: EntryFormPayload) => {
       const now = Date.now();
@@ -187,6 +200,7 @@ export default function App() {
         ageRange: payload.ageRange,
         tasterName: payload.tasterName,
         preference: payload.preference,
+        deliciousnessScore: payload.deliciousnessScore,
         decision: payload.decision,
         reason: payload.reason,
         createdAt: now,
@@ -270,6 +284,7 @@ export default function App() {
         ageRange: payload.ageRange,
         tasterName: payload.tasterName,
         preference: payload.preference,
+        deliciousnessScore: payload.deliciousnessScore,
         decision: payload.decision,
         reason: payload.reason,
         createdAt: now,
@@ -485,6 +500,8 @@ export default function App() {
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
             onSelectFlavor={setSelectedFlavor}
+            onToggleBlindMode={handleToggleBlindMode}
+            onOpenBlindReveal={() => setShowBlindReveal(true)}
             onOpenProjectSettings={() => {
               playTap();
               setShowProjectSettings(true);
@@ -591,11 +608,21 @@ export default function App() {
         />
       )}
 
+      {showBlindReveal && (
+        <BlindRevealModal
+          config={config}
+          summaryRows={summaryRows}
+          onRevealAllCelebration={() => setConfettiKey(Date.now())}
+          onClose={() => setShowBlindReveal(false)}
+        />
+      )}
+
       {kioskOpen && (
         <KioskMode
           config={config}
           initialFlavor={selectedFlavor}
           onSaveRecord={handleSaveKioskRecord}
+          onCelebrateReveal={() => setConfettiKey(Date.now())}
           onExit={() => {
             setKioskOpen(false);
             showToast('กลับสู่โหมดผู้ดูแลแล้ว', 'info');

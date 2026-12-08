@@ -199,6 +199,11 @@ export function SummaryTab({
                               อันดับ 1
                             </span>
                           )}
+                          {row.avgDeliciousness !== null && (
+                            <span className="score-inline-pill">
+                              😋 {row.avgDeliciousness.toFixed(1)}
+                            </span>
+                          )}
                         </div>
                         <div className="pct-bar-track">
                           <div

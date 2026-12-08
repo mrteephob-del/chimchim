@@ -21,6 +21,7 @@ export interface TasteRecord {
   ageRange: AgeRange;
   tasterName: string;
   preference: Preference;
+  deliciousnessScore?: number; // 1..5, 0 or undefined if omitted
   decision: PurchaseDecision;
   reason: string;
   createdAt: number;
@@ -38,6 +39,7 @@ export interface ProjectConfig {
   countries: string[];
   quickTags: string[];
   showPreferenceField: boolean;
+  blindMode: boolean;
   includePreferenceInExcel: 'auto' | 'always' | 'never';
 }
 
@@ -54,6 +56,7 @@ export interface FlavorSummaryRow {
   noBuyCount: number;
   totalCount: number;
   buyPercent: number; // 0 to 1
+  avgDeliciousness: number | null; // 1..5 or null if no ratings
 }
 
 export const DEFAULT_FLAVORS: string[] = [];
@@ -98,6 +101,33 @@ export function getEffectiveFlavorPrice(config: ProjectConfig, flavor: string): 
   return config.flavorPrices?.[flavor]?.trim() ?? '';
 }
 
+export function getBlindSampleCode(flavors: string[], flavor: string): string {
+  const idx = flavors.indexOf(flavor);
+  if (idx < 0) return 'ตัวอย่าง ?';
+  const letter =
+    idx < 26
+      ? String.fromCharCode(65 + idx)
+      : `${String.fromCharCode(65 + Math.floor(idx / 26) - 1)}${String.fromCharCode(65 + (idx % 26))}`;
+  return `ตัวอย่าง ${letter}`;
+}
+
+export function getDeliciousnessEmoji(score?: number): string {
+  switch (score) {
+    case 1:
+      return '😖';
+    case 2:
+      return '😕';
+    case 3:
+      return '🙂';
+    case 4:
+      return '😋';
+    case 5:
+      return '🤩';
+    default:
+      return '';
+  }
+}
+
 export function createDefaultConfig(): ProjectConfig {
   return {
     projectName: 'ผลการทดลองชิม',
@@ -110,6 +140,7 @@ export function createDefaultConfig(): ProjectConfig {
     countries: [...DEFAULT_COUNTRIES],
     quickTags: [...DEFAULT_QUICK_TAGS],
     showPreferenceField: true,
+    blindMode: false,
     includePreferenceInExcel: 'auto',
   };
 }
