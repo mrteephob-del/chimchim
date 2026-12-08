@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Bowl silhouette -->
+  <path d="M116 256h280c0 77-62.7 140-140 140s-140-63-140-140z" fill="#ffffff"/>
+  <rect x="196" y="400" width="120" height="24" rx="12" fill="#ffffff" opacity="0.92"/>
+  <!-- Steam / Checkmark accent -->
+  <path d="M190 198l44 44 92-96" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,303 @@
+import {
+  createDefaultConfig,
+  type FlavorSummaryRow,
+  type ProjectConfig,
+  type RecentTaster,
+  type TasteRecord,
+} from '../types';
+
+const DB_NAME = 'chimchim_taste_test_db';
+const DB_VERSION = 1;
+const STORE_RECORDS = 'records';
+const STORE_META = 'meta';
+const META_CONFIG_KEY = 'project_config';
+
+// LocalStorage mirror keys for fallback & instant synchronous resilience
+const LS_RECORDS_KEY = 'chimchim_records_v1';
+const LS_CONFIG_KEY = 'chimchim_config_v1';
+
+function isIndexedDBAvailable(): boolean {
+  return typeof indexedDB !== 'undefined';
+}
+
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_RECORDS)) {
+        const store = db.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+        store.createIndex('createdAt', 'createdAt', { unique: false });
+        store.createIndex('flavor', 'flavor', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_META)) {
+        db.createObjectStore(STORE_META, { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function mirrorRecordsToLocalStorage(records: TasteRecord[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LS_RECORDS_KEY, JSON.stringify(records));
+    }
+  } catch {
+    // Ignore storage quota errors on mirror
+  }
+}
+
+function mirrorConfigToLocalStorage(config: ProjectConfig): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LS_CONFIG_KEY, JSON.stringify(config));
+    }
+  } catch {
+    // Ignore storage quota errors on mirror
+  }
+}
+
+function readRecordsFromLocalStorage(): TasteRecord[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(LS_RECORDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function readConfigFromLocalStorage(): ProjectConfig | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(LS_CONFIG_KEY);
+    if (!raw) return null;
+    return { ...createDefaultConfig(), ...JSON.parse(raw) };
+  } catch {
+    return null;
+  }
+}
+
+export async function loadRecords(): Promise<TasteRecord[]> {
+  if (!isIndexedDBAvailable()) {
+    return readRecordsFromLocalStorage().sort((a, b) => b.createdAt - a.createdAt);
+  }
+  try {
+    const db = await openDatabase();
+    return await new Promise<TasteRecord[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_RECORDS, 'readonly');
+      const store = tx.objectStore(STORE_RECORDS);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const rows = (req.result as TasteRecord[]).sort((a, b) => b.createdAt - a.createdAt);
+        db.close();
+        resolve(rows);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  } catch {
+    return readRecordsFromLocalStorage().sort((a, b) => b.createdAt - a.createdAt);
+  }
+}
+
+export async function saveRecord(record: TasteRecord): Promise<void> {
+  if (isIndexedDBAvailable()) {
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_RECORDS, 'readwrite');
+        tx.objectStore(STORE_RECORDS).put(record);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      });
+    } catch {
+      // Fallback handled by mirror below
+    }
+  }
+  const existing = readRecordsFromLocalStorage();
+  const idx = existing.findIndex((r) => r.id === record.id);
+  if (idx >= 0) {
+    existing[idx] = record;
+  } else {
+    existing.unshift(record);
+  }
+  mirrorRecordsToLocalStorage(existing);
+}
+
+export async function deleteRecord(id: string): Promise<void> {
+  if (isIndexedDBAvailable()) {
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_RECORDS, 'readwrite');
+        tx.objectStore(STORE_RECORDS).delete(id);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      });
+    } catch {
+      // Fallback handled by mirror below
+    }
+  }
+  const existing = readRecordsFromLocalStorage().filter((r) => r.id !== id);
+  mirrorRecordsToLocalStorage(existing);
+}
+
+export async function clearAllRecords(): Promise<void> {
+  if (isIndexedDBAvailable()) {
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_RECORDS, 'readwrite');
+        tx.objectStore(STORE_RECORDS).clear();
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      });
+    } catch {
+      // Fallback handled by mirror below
+    }
+  }
+  mirrorRecordsToLocalStorage([]);
+}
+
+export async function loadConfig(): Promise<ProjectConfig> {
+  const defaults = createDefaultConfig();
+  if (!isIndexedDBAvailable()) {
+    return readConfigFromLocalStorage() ?? defaults;
+  }
+  try {
+    const db = await openDatabase();
+    const stored = await new Promise<ProjectConfig | null>((resolve, reject) => {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get(META_CONFIG_KEY);
+      req.onsuccess = () => {
+        db.close();
+        resolve(req.result?.value ?? null);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+    if (stored) {
+      return { ...defaults, ...stored };
+    }
+    return readConfigFromLocalStorage() ?? defaults;
+  } catch {
+    return readConfigFromLocalStorage() ?? defaults;
+  }
+}
+
+export async function saveConfig(config: ProjectConfig): Promise<void> {
+  mirrorConfigToLocalStorage(config);
+  if (!isIndexedDBAvailable()) return;
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_META, 'readwrite');
+      tx.objectStore(STORE_META).put({ key: META_CONFIG_KEY, value: config });
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  } catch {
+    // Already saved to LocalStorage mirror
+  }
+}
+
+export function getRecentTasters(records: TasteRecord[], limit = 10): RecentTaster[] {
+  const map = new Map<string, RecentTaster>();
+  const sorted = [...records].sort((a, b) => b.createdAt - a.createdAt);
+  for (const rec of sorted) {
+    const normalized = rec.tasterName.trim();
+    if (!normalized) continue;
+    const key = normalized.toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
+        name: normalized,
+        gender: rec.gender,
+        lastUsedAt: rec.createdAt,
+      });
+    }
+    if (map.size >= limit) break;
+  }
+  return Array.from(map.values());
+}
+
+export function computeFlavorSummary(
+  records: TasteRecord[],
+  configuredFlavors: string[] = []
+): FlavorSummaryRow[] {
+  const map = new Map<string, { buy: number; noBuy: number }>();
+
+  // Preserve order of configured flavors that have records first, then any extra flavors in records
+  for (const r of records) {
+    const entry = map.get(r.flavor) ?? { buy: 0, noBuy: 0 };
+    if (r.decision === 'ซื้อ') {
+      entry.buy += 1;
+    } else {
+      entry.noBuy += 1;
+    }
+    map.set(r.flavor, entry);
+  }
+
+  const orderedFlavors: string[] = [];
+  for (const f of configuredFlavors) {
+    if (map.has(f) && !orderedFlavors.includes(f)) {
+      orderedFlavors.push(f);
+    }
+  }
+  for (const f of map.keys()) {
+    if (!orderedFlavors.includes(f)) {
+      orderedFlavors.push(f);
+    }
+  }
+
+  return orderedFlavors.map((flavor) => {
+    const counts = map.get(flavor)!;
+    const total = counts.buy + counts.noBuy;
+    return {
+      flavor,
+      buyCount: counts.buy,
+      noBuyCount: counts.noBuy,
+      totalCount: total,
+      buyPercent: total === 0 ? 0 : counts.buy / total,
+    };
+  });
+}
+
+export function generateId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `rec_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
