@@ -33,22 +33,22 @@ export function SummaryTab({
   const uniqueFlavors = summaryRows.map((row) => row.flavor);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="tab-panel">
       {/* KPI strip */}
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-value">{totalCount}</div>
           <div className="kpi-label">ชิมทั้งหมด</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card kpi-buy">
           <div className="kpi-value green">{totalBuy}</div>
           <div className="kpi-label">ซื้อ</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card kpi-nobuy">
           <div className="kpi-value red">{totalNoBuy}</div>
           <div className="kpi-label">ไม่ซื้อ</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card kpi-pct">
           <div className="kpi-value teal">{totalBuyPct.toFixed(1)}%</div>
           <div className="kpi-label">% ซื้อรวม</div>
         </div>
@@ -152,8 +152,12 @@ export function SummaryTab({
           </div>
         ) : (
           <div className="records-list">
-            {filteredRecords.map((rec) => (
-              <article key={rec.id} className="record-item">
+            {filteredRecords.map((rec, idx) => (
+              <article
+                key={rec.id}
+                className={`record-item ${rec.decision === 'ไม่ซื้อ' ? 'nobuy' : ''}`}
+                style={{ animationDelay: `${Math.min(idx * 35, 220)}ms` }}
+              >
                 <div className="record-top">
                   <div className="record-badges">
                     <span className="badge-flavor">{rec.flavor}</span>

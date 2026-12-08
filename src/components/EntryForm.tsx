@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -46,7 +46,21 @@ interface EntryFormProps {
   onOpenAddQuickTag: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
   onValidationError: (message: string) => void;
+  onProgressChange?: (percent: number) => void;
 }
+
+const BURST_PARTICLES = [
+  { bx: '-90px', by: '-44px', color: '#16a34a', size: 8 },
+  { bx: '-62px', by: '-68px', color: '#10b981', size: 7 },
+  { bx: '-24px', by: '-76px', color: '#f59e0b', size: 6 },
+  { bx: '24px', by: '-74px', color: '#22c55e', size: 8 },
+  { bx: '64px', by: '-64px', color: '#06b6d4', size: 7 },
+  { bx: '92px', by: '-40px', color: '#16a34a', size: 8 },
+  { bx: '-82px', by: '18px', color: '#34d399', size: 6 },
+  { bx: '84px', by: '16px', color: '#fbbf24', size: 6 },
+  { bx: '-42px', by: '-52px', color: '#4ade80', size: 5 },
+  { bx: '44px', by: '-50px', color: '#2dd4bf', size: 5 },
+];
 
 export function EntryForm({
   config,
@@ -59,6 +73,7 @@ export function EntryForm({
   onOpenAddQuickTag,
   onSubmit,
   onValidationError,
+  onProgressChange,
 }: EntryFormProps) {
   const [gender, setGender] = useState<Gender | ''>('');
   const [ageRange, setAgeRange] = useState<AgeRange>('');
@@ -68,9 +83,28 @@ export function EntryForm({
   const [decision, setDecision] = useState<PurchaseDecision | ''>('');
   const [reason, setReason] = useState('');
   const [missingSection, setMissingSection] = useState<string | null>(null);
+  const [burstKey, setBurstKey] = useState<number>(0);
+
+  const flavorRef = useRef<HTMLElement>(null);
+  const personRef = useRef<HTMLElement>(null);
+  const decisionRef = useRef<HTMLElement>(null);
 
   const hasProductMeta = Boolean(config.brand || config.originCountry);
   const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
+
+  const step1Done = Boolean(gender && tasterName.trim());
+  const step2Done = Boolean(preference);
+  const step3Done = Boolean(reason.trim());
+  const step4Done = Boolean(decision);
+
+  useEffect(() => {
+    if (!onProgressChange) return;
+    let filled = 0;
+    if (selectedFlavor) filled += 1;
+    if (step1Done) filled += 1;
+    if (step4Done) filled += 1;
+    onProgressChange(Math.round((filled / 3) * 100));
+  }, [selectedFlavor, step1Done, step4Done, onProgressChange]);
 
   const tastedFlavors = useMemo(
     () => getTastedFlavorsForTaster(records, tasterName),
@@ -81,6 +115,16 @@ export function EntryForm({
     () => config.flavors.filter((f) => tastedFlavors.has(f)).length,
     [config.flavors, tastedFlavors]
   );
+
+  const triggerError = (section: 'flavor' | 'person' | 'decision', msg: string) => {
+    setMissingSection(null);
+    requestAnimationFrame(() => {
+      setMissingSection(section);
+      const refMap = { flavor: flavorRef, person: personRef, decision: decisionRef };
+      refMap[section].current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    onValidationError(msg);
+  };
 
   const handleSelectRecent = (taster: RecentTaster) => {
     setTasterName(taster.name);
@@ -113,28 +157,26 @@ export function EntryForm({
 
   const handleSave = () => {
     if (!selectedFlavor) {
-      setMissingSection('flavor');
-      onValidationError('กรุณาเลือกรสชาติที่ชิม');
+      triggerError('flavor', 'กรุณาเลือกรสชาติที่ชิม');
       return;
     }
     if (!gender) {
-      setMissingSection('person');
-      onValidationError('กรุณาเลือกเพศ (ช / ญ)');
+      triggerError('person', 'กรุณาเลือกเพศ (ช / ญ)');
       return;
     }
     const trimmedName = tasterName.trim();
     if (!trimmedName) {
-      setMissingSection('person');
-      onValidationError('กรุณากรอกชื่อผู้ชิม');
+      triggerError('person', 'กรุณากรอกชื่อผู้ชิม');
       return;
     }
     if (!decision) {
-      setMissingSection('decision');
-      onValidationError('กรุณาเลือกการตัดสินใจ "ซื้อ" หรือ "ไม่ซื้อ"');
+      triggerError('decision', 'กรุณาเลือกการตัดสินใจ "ซื้อ" หรือ "ไม่ซื้อ"');
       return;
     }
 
     setMissingSection(null);
+    setBurstKey(Date.now());
+
     onSubmit({
       flavor: selectedFlavor,
       gender,
@@ -157,14 +199,17 @@ export function EntryForm({
 
   return (
     <form
+      className="tab-panel"
       onSubmit={(e) => {
         e.preventDefault();
         handleSave();
       }}
-      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
       {/* Active Brand & Multi-Flavor Bar */}
-      <section className={`section-card sample-strip-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}>
+      <section
+        ref={flavorRef}
+        className={`section-card sample-strip-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}
+      >
         <div className="sample-strip-top">
           <div className="product-bar-summary">
             {hasProductMeta ? (
@@ -178,7 +223,7 @@ export function EntryForm({
               <span className="product-summary-empty">ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
             )}
             {tasterName.trim() && tastedInConfiguredCount > 0 && (
-              <span className="taster-progress-pill">
+              <span key={tastedInConfiguredCount} className="taster-progress-pill">
                 ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length} รส
               </span>
             )}
@@ -230,10 +275,15 @@ export function EntryForm({
       </section>
 
       {/* 1. ผู้ชิม */}
-      <section className={`section-card ${missingSection === 'person' ? 'error-ring' : ''}`}>
+      <section
+        ref={personRef}
+        className={`section-card ${missingSection === 'person' ? 'error-ring' : ''}`}
+      >
         <div className="section-header">
           <div className="section-title-group">
-            <span className="step-num">1</span>
+            <span className={`step-num ${step1Done ? 'done' : ''}`}>
+              {step1Done ? <Check size={13} strokeWidth={3} /> : '1'}
+            </span>
             <span className="section-label">ผู้ชิม</span>
           </div>
           <button
@@ -354,7 +404,9 @@ export function EntryForm({
       <section className="section-card">
         <div className="section-header">
           <div className="section-title-group">
-            <span className="step-num">2</span>
+            <span className={`step-num ${step2Done ? 'done' : ''}`}>
+              {step2Done ? <Check size={13} strokeWidth={3} /> : '2'}
+            </span>
             <span className="section-label">ความชอบ</span>
           </div>
           <span className="section-sub">แตะซ้ำเพื่อยกเลิก</span>
@@ -384,7 +436,9 @@ export function EntryForm({
       <section className="section-card">
         <div className="section-header">
           <div className="section-title-group">
-            <span className="step-num">3</span>
+            <span className={`step-num ${step3Done ? 'done' : ''}`}>
+              {step3Done ? <Check size={13} strokeWidth={3} /> : '3'}
+            </span>
             <span className="section-label">เหตุผล</span>
           </div>
           {reason && (
@@ -433,10 +487,15 @@ export function EntryForm({
       </section>
 
       {/* 4. การตัดสินใจซื้อ */}
-      <section className={`section-card ${missingSection === 'decision' ? 'error-ring' : ''}`}>
+      <section
+        ref={decisionRef}
+        className={`section-card ${missingSection === 'decision' ? 'error-ring' : ''}`}
+      >
         <div className="section-header">
           <div className="section-title-group">
-            <span className="step-num">4</span>
+            <span className={`step-num ${step4Done ? 'done' : ''}`}>
+              {step4Done ? <Check size={13} strokeWidth={3} /> : '4'}
+            </span>
             <span className="section-label">การตัดสินใจซื้อ</span>
           </div>
           {(selectedFlavor || activeFlavorPrice) && (
@@ -474,16 +533,37 @@ export function EntryForm({
         </div>
       </section>
 
-      {/* Primary Save Button */}
-      <button
-        type="submit"
-        className={`save-btn ${
-          decision === 'ซื้อ' ? 'ready-buy' : decision === 'ไม่ซื้อ' ? 'ready-nobuy' : ''
-        }`}
-      >
-        <CheckCircle2 size={21} />
-        <span>บันทึกข้อมูล</span>
-      </button>
+      {/* Primary Save Button + Celebratory Particle Burst */}
+      <div className="save-btn-wrap">
+        {burstKey > 0 && (
+          <div key={burstKey} className="burst-layer" aria-hidden="true">
+            {BURST_PARTICLES.map((p, idx) => (
+              <span
+                key={idx}
+                className="burst-dot"
+                style={
+                  {
+                    '--bx': p.bx,
+                    '--by': p.by,
+                    background: p.color,
+                    width: p.size,
+                    height: p.size,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
+        <button
+          type="submit"
+          className={`save-btn ${
+            decision === 'ซื้อ' ? 'ready-buy' : decision === 'ไม่ซื้อ' ? 'ready-nobuy' : ''
+          }`}
+        >
+          <CheckCircle2 size={21} />
+          <span>บันทึกข้อมูล</span>
+        </button>
+      </div>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { Calendar, FileSpreadsheet, Pencil } from 'lucide-react';
+import { Calendar, FileSpreadsheet, Pencil, Utensils } from 'lucide-react';
 import type { ProjectConfig } from '../types';
 import { formatDateThaiDisplay } from '../utils/dateFormat';
 
@@ -22,21 +22,26 @@ export function Header({
           type="button"
           className="header-project-btn"
           onClick={onEditProject}
-          aria-label="แก้ไขชื่อโปรเจกต์และวันที่ทดสอบ"
+          aria-label="ตั้งค่ารอบการชิมและข้อมูลสินค้า"
         >
-          <div className="header-title-line">
-            <h1 className="header-title">ผลการทดลองชิม</h1>
-            <Pencil size={14} className="header-edit-icon" />
-          </div>
-          <div className="header-meta">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Calendar size={12} />
-              {formatDateThaiDisplay(config.testDate)}
-            </span>
-            <span className="offline-badge">
-              <span className="offline-dot" />
-              ออฟไลน์ 100%
-            </span>
+          <span className="header-brand-mark" aria-hidden="true">
+            <Utensils size={18} strokeWidth={2.4} />
+          </span>
+          <div className="header-title-wrap">
+            <div className="header-title-line">
+              <h1 className="header-title">ผลการทดลองชิม</h1>
+              <Pencil size={13} className="header-edit-icon" />
+            </div>
+            <div className="header-meta">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Calendar size={12} />
+                {formatDateThaiDisplay(config.testDate)}
+              </span>
+              <span className="offline-badge">
+                <span className="offline-dot" />
+                ออฟไลน์ 100%
+              </span>
+            </div>
           </div>
         </button>
 
@@ -48,7 +53,9 @@ export function Header({
         >
           <FileSpreadsheet size={18} />
           <span>Export Excel</span>
-          <span className="export-count-badge">{recordCount}</span>
+          <span key={recordCount} className="export-count-badge">
+            {recordCount}
+          </span>
         </button>
       </div>
     </header>

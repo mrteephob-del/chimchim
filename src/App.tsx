@@ -38,6 +38,7 @@ export default function App() {
   const [records, setRecords] = useState<TasteRecord[]>(initial.records);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('entry');
+  const [formProgress, setFormProgress] = useState<number>(33);
   const [selectedFlavor, setSelectedFlavor] = useState<string>(
     initial.config.flavors[0] ?? ''
   );
@@ -258,6 +259,15 @@ export default function App() {
         onExportExcel={handleExportExcel}
       />
 
+      {activeTab === 'entry' && (
+        <div className="form-progress-track" aria-hidden="true">
+          <div
+            className={`form-progress-fill ${formProgress >= 100 ? 'complete' : ''}`}
+            style={{ width: `${formProgress}%` }}
+          />
+        </div>
+      )}
+
       <main className="app-main">
         {activeTab === 'entry' ? (
           <EntryForm
@@ -271,6 +281,7 @@ export default function App() {
             onOpenAddQuickTag={() => setShowAddQuickTag(true)}
             onSubmit={handleAddRecord}
             onValidationError={(msg) => showToast(msg, 'error')}
+            onProgressChange={setFormProgress}
           />
         ) : (
           <SummaryTab

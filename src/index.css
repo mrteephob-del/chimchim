@@ -1,9 +1,9 @@
 :root {
-  --bg-page: #f5f7fa;
+  --bg-page: #f3f6fa;
   --bg-card: #ffffff;
   --bg-subtle: #f8fafc;
-  --border: #e6ebf1;
-  --border-strong: #d4dce6;
+  --border: #e5ebf3;
+  --border-strong: #d1dbe8;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -12,6 +12,7 @@
   --green-50: #f0fdf4;
   --green-100: #dcfce7;
   --green-200: #bbf7d0;
+  --green-500: #22c55e;
   --green-600: #16a34a;
   --green-700: #15803d;
   --green-800: #166534;
@@ -19,6 +20,7 @@
   --red-50: #fef2f2;
   --red-100: #fee2e2;
   --red-200: #fecaca;
+  --red-500: #ef4444;
   --red-600: #dc2626;
   --red-700: #b91c1c;
   --red-800: #991b1b;
@@ -32,9 +34,12 @@
 
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 16px;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-float: 0 8px 24px rgba(15, 23, 42, 0.14);
+  --radius-lg: 18px;
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card-focus: 0 6px 20px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-float: 0 12px 30px rgba(15, 23, 42, 0.16);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-sans: 'Sukhumvit Set', 'Thonburi', 'Sarabun', -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'Noto Sans Thai', Roboto, sans-serif;
@@ -51,7 +56,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-page);
+  background: linear-gradient(180deg, #f6f9fc 0%, #eef2f7 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -82,7 +88,7 @@ button {
   min-height: 100dvh;
   max-width: 540px;
   margin: 0 auto;
-  background-color: var(--bg-page);
+  background: transparent;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -93,11 +99,12 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  padding: calc(9px + env(safe-area-inset-top, 0px)) 12px 9px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 13px 10px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035);
 }
 
 .header-row {
@@ -111,13 +118,35 @@ button {
   flex: 1;
   min-width: 0;
   text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 2px 4px 2px 0;
-  border-radius: 10px;
-  transition: background-color 0.15s;
+  border-radius: 12px;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
 }
 
 .header-project-btn:active {
-  background-color: var(--bg-subtle);
+  transform: scale(0.98);
+  background-color: rgba(241, 245, 249, 0.7);
+}
+
+.header-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #16a34a 0%, #0d9488 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+}
+
+.header-title-wrap {
+  min-width: 0;
+  flex: 1;
 }
 
 .header-title-line {
@@ -131,6 +160,7 @@ button {
   font-size: 16px;
   font-weight: 800;
   color: var(--text-primary);
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -139,12 +169,18 @@ button {
 .header-edit-icon {
   flex-shrink: 0;
   color: var(--text-muted);
+  transition: transform 0.2s var(--ease-spring), color 0.15s;
+}
+
+.header-project-btn:hover .header-edit-icon {
+  color: var(--text-primary);
+  transform: rotate(-10deg) scale(1.1);
 }
 
 .header-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   margin-top: 2px;
   font-size: 12px;
   color: var(--text-muted);
@@ -153,13 +189,13 @@ button {
 .offline-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--green-700);
-  background: var(--green-50);
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
   border: 1px solid var(--green-200);
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
 }
 
@@ -168,68 +204,150 @@ button {
   height: 6px;
   border-radius: 50%;
   background: var(--green-600);
+  position: relative;
+}
+
+.offline-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: rgba(22, 163, 74, 0.35);
+  animation: pulseDot 2.2s ease-out infinite;
 }
 
 .export-btn {
   flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--green-600);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
-  padding: 9px 12px;
+  padding: 9px 13px;
   min-height: 42px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
-  transition: transform 0.1s, background-color 0.15s;
+  border-radius: 13px;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.16s var(--ease-spring), box-shadow 0.2s;
+}
+
+.export-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+}
+
+.export-btn:hover::before {
+  left: 140%;
+}
+
+.export-btn:hover {
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
 }
 
 .export-btn:active {
-  transform: scale(0.97);
-  background: var(--green-700);
+  transform: scale(0.95);
 }
 
 .export-count-badge {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
   font-size: 12px;
   font-weight: 800;
-  min-width: 20px;
-  height: 20px;
+  min-width: 21px;
+  height: 21px;
   padding: 0 6px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  animation: badgePop 0.32s var(--ease-spring);
+}
+
+/* Live entry completion progress rail */
+.form-progress-track {
+  position: sticky;
+  top: calc(63px + env(safe-area-inset-top, 0px));
+  z-index: 25;
+  height: 3px;
+  background: rgba(226, 232, 240, 0.7);
+  overflow: hidden;
+}
+
+.form-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0f172a 0%, #16a34a 100%);
+  border-radius: 0 999px 999px 0;
+  transition: width 0.35s var(--ease-smooth), background 0.3s ease;
+}
+
+.form-progress-fill.complete {
+  background: linear-gradient(90deg, #16a34a 0%, #10b981 50%, #22c55e 100%);
+  box-shadow: 0 0 10px rgba(22, 163, 74, 0.5);
 }
 
 /* Main content area */
 .app-main {
   flex: 1;
-  padding: 10px 12px calc(90px + env(safe-area-inset-bottom, 0px));
+  padding: 11px 12px calc(94px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
-/* Clean Section Cards */
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  animation: tabEnter 0.28s var(--ease-smooth) both;
+}
+
+/* Clean Elevated Section Cards */
 .section-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 13px 14px;
+  padding: 14px 14px;
   box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s var(--ease-smooth);
+  animation: cardRise 0.24s var(--ease-smooth) both;
 }
 
-.section-card.priority-card {
-  border-color: #dbe3ec;
+.section-card:nth-child(2) {
+  animation-delay: 0.02s;
+}
+
+.section-card:nth-child(3) {
+  animation-delay: 0.04s;
+}
+
+.section-card:nth-child(4) {
+  animation-delay: 0.06s;
+}
+
+.section-card:nth-child(5) {
+  animation-delay: 0.08s;
+}
+
+.section-card:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-focus);
 }
 
 .section-card.error-ring {
-  border-color: var(--red-600);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  border-color: var(--red-500);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+  animation: shakeX 0.38s ease-in-out;
 }
 
 .section-header {
@@ -243,7 +361,7 @@ button {
 .section-title-group {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .section-label {
@@ -253,19 +371,17 @@ button {
   letter-spacing: -0.01em;
 }
 
-.required-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green-600);
-  flex-shrink: 0;
+.section-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .step-num {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  background: #e2e8f0;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #edf2f7;
   color: var(--slate-900);
   font-size: 12px;
   font-weight: 800;
@@ -273,10 +389,19 @@ button {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.26s var(--ease-spring);
+}
+
+.step-num.done {
+  background: linear-gradient(135deg, #16a34a 0%, #10b981 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+  animation: chipPop 0.3s var(--ease-spring);
 }
 
 .sample-strip-card {
-  padding: 11px 13px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
 }
 
 .sample-strip-top {
@@ -284,37 +409,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 9px;
-}
-
-.section-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-/* Collapsible Product Context Bar (Brand / Country / Price) */
-.product-bar-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-card);
-}
-
-.product-bar-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 11px 14px;
-  text-align: left;
-  transition: background-color 0.12s;
-}
-
-.product-bar-trigger:active {
-  background: var(--bg-subtle);
+  margin-bottom: 10px;
 }
 
 .product-bar-summary {
@@ -326,19 +421,10 @@ button {
   flex: 1;
 }
 
-.product-bar-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
 .product-summary-pill {
   font-size: 12px;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: #f1f5f9;
   color: var(--slate-900);
@@ -358,19 +444,22 @@ button {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--blue-600);
   background: var(--blue-50);
-  padding: 5px 9px;
+  padding: 6px 10px;
   border-radius: 999px;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
 }
 
-.product-bar-body {
-  padding: 0 14px 14px;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
+.product-bar-action:hover {
+  background: #dbeafe;
+}
+
+.product-bar-action:active {
+  transform: scale(0.94);
 }
 
 /* Flavor chips */
@@ -383,7 +472,7 @@ button {
 .flavor-chip {
   min-height: 42px;
   padding: 8px 13px;
-  border-radius: 12px;
+  border-radius: 13px;
   font-size: 14px;
   font-weight: 700;
   border: 1.5px solid var(--border-strong);
@@ -391,25 +480,32 @@ button {
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: all 0.12s ease;
+  gap: 6px;
+  transition: transform 0.16s var(--ease-spring), background-color 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
+}
+
+.flavor-chip:hover {
+  border-color: #94a3b8;
+  background: #ffffff;
 }
 
 .flavor-chip:active {
-  transform: scale(0.97);
+  transform: scale(0.94);
 }
 
 .flavor-chip.selected {
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   border-color: var(--slate-900);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
 .add-chip-btn {
   min-height: 42px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 13px;
   font-size: 13px;
   font-weight: 700;
   border: 1.5px dashed #94a3b8;
@@ -418,15 +514,20 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: all 0.12s ease;
+  transition: transform 0.14s var(--ease-spring), border-color 0.15s, background-color 0.15s;
+}
+
+.add-chip-btn:hover {
+  border-color: var(--slate-900);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 .add-chip-btn:active {
-  background: var(--bg-subtle);
-  transform: scale(0.97);
+  transform: scale(0.94);
 }
 
-/* Hero Purchase Decision Cards (Top Priority) */
+/* Hero Purchase Decision Cards */
 .decision-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -434,8 +535,8 @@ button {
 }
 
 .decision-card {
-  min-height: 76px;
-  border-radius: 14px;
+  min-height: 78px;
+  border-radius: 16px;
   padding: 12px;
   display: flex;
   flex-direction: row;
@@ -444,37 +545,52 @@ button {
   gap: 9px;
   font-size: 19px;
   font-weight: 800;
-  transition: all 0.14s ease;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s var(--ease-spring), background 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.22s ease, color 0.15s ease;
 }
 
 .decision-card:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 
 .decision-card.buy {
-  background: var(--green-50);
+  background: linear-gradient(180deg, #f0fdf4 0%, #e7fcef 100%);
   border: 2px solid var(--green-200);
   color: var(--green-700);
 }
 
+.decision-card.buy:hover {
+  border-color: #86efac;
+  transform: translateY(-1px);
+}
+
 .decision-card.buy.selected {
-  background: var(--green-600);
-  border-color: var(--green-700);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border-color: #15803d;
   color: #ffffff;
-  box-shadow: 0 5px 16px rgba(22, 163, 74, 0.34);
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation: cardPop 0.3s var(--ease-spring);
 }
 
 .decision-card.nobuy {
-  background: var(--red-50);
+  background: linear-gradient(180deg, #fef2f2 0%, #fee9e9 100%);
   border: 2px solid var(--red-200);
   color: var(--red-700);
 }
 
+.decision-card.nobuy:hover {
+  border-color: #fca5a5;
+  transform: translateY(-1px);
+}
+
 .decision-card.nobuy.selected {
-  background: var(--red-600);
-  border-color: var(--red-700);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  border-color: #b91c1c;
   color: #ffffff;
-  box-shadow: 0 5px 16px rgba(220, 38, 38, 0.32);
+  box-shadow: 0 8px 22px rgba(220, 38, 38, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  animation: cardPop 0.3s var(--ease-spring);
 }
 
 /* Compact Taster Row: Inline Gender + Name */
@@ -494,7 +610,7 @@ button {
 .gender-pill-btn {
   width: 48px;
   min-height: 46px;
-  border-radius: 12px;
+  border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text-primary);
@@ -503,28 +619,31 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.12s ease;
+  transition: transform 0.16s var(--ease-spring), background 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
 }
 
 .gender-pill-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
 }
 
 .gender-pill-btn.selected-male {
-  background: #2563eb;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   border-color: #2563eb;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
 .gender-pill-btn.selected-female {
-  background: #db2777;
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
   border-color: #db2777;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(219, 39, 119, 0.28);
+  box-shadow: 0 4px 12px rgba(219, 39, 119, 0.32);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
-/* Legacy gender row (used inside Edit Modal) */
+/* Gender row (Edit Modal) */
 .gender-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -544,7 +663,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: all 0.12s ease;
+  transition: all 0.15s var(--ease-spring);
 }
 
 .gender-btn.selected-male {
@@ -571,18 +690,18 @@ button {
   width: 100%;
   min-height: 46px;
   padding: 10px 38px 10px 13px;
-  border-radius: 12px;
+  border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: #ffffff;
   color: var(--text-primary);
   font-size: 15px;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 
 .text-input:focus {
   border-color: var(--slate-900);
-  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 0 0 3.5px rgba(15, 23, 42, 0.08);
 }
 
 .input-clear-btn {
@@ -596,6 +715,11 @@ button {
   justify-content: center;
   color: var(--text-muted);
   background: var(--bg-subtle);
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
+}
+
+.input-clear-btn:active {
+  transform: scale(0.88);
 }
 
 .pin-taster-btn {
@@ -603,30 +727,30 @@ button {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  font-weight: 600;
-  padding: 4px 9px;
+  font-weight: 700;
+  padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   color: var(--text-secondary);
   background: var(--bg-subtle);
+  transition: transform 0.16s var(--ease-spring), background 0.18s ease, border-color 0.18s ease;
+}
+
+.pin-taster-btn:active {
+  transform: scale(0.94);
 }
 
 .pin-taster-btn.active {
-  background: var(--amber-50);
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
   border-color: #f59e0b;
   color: var(--amber-700);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
 /* Recent tasters */
 .recent-tasters-block {
   margin-bottom: 10px;
-}
-
-.recent-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 6px;
 }
 
 .recent-chips-scroll {
@@ -644,8 +768,8 @@ button {
 
 .recent-chip {
   flex-shrink: 0;
-  min-height: 34px;
-  padding: 5px 10px;
+  min-height: 35px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--bg-subtle);
@@ -655,17 +779,18 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.12s;
+  transition: transform 0.15s var(--ease-spring), background-color 0.15s, border-color 0.15s;
 }
 
 .recent-chip:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
 
 .recent-chip.active {
   border-color: var(--slate-900);
   background: var(--slate-900);
   color: #ffffff;
+  animation: chipPop 0.24s var(--ease-spring);
 }
 
 .recent-gender-pill {
@@ -718,14 +843,14 @@ button {
   width: 100%;
   min-height: 44px;
   padding: 9px 42px 9px 12px;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1.5px solid var(--border-strong);
   background: #ffffff;
   color: var(--text-primary);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 
 .price-input:focus {
@@ -746,13 +871,13 @@ button {
   width: 100%;
   min-height: 44px;
   padding: 9px 34px 9px 12px;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1.5px solid var(--border-strong);
   background: #ffffff;
   color: var(--text-primary);
   font-size: 15px;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 
 .compact-input:focus {
@@ -778,23 +903,18 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: all 0.12s;
+  transition: transform 0.15s var(--ease-spring), background-color 0.15s, border-color 0.15s;
 }
 
 .option-chip:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
 
 .option-chip.selected {
   background: var(--slate-900);
   border-color: var(--slate-900);
   color: #ffffff;
-}
-
-.option-chip.add-opt {
-  border-style: dashed;
-  background: transparent;
-  color: var(--text-secondary);
+  animation: chipPop 0.24s var(--ease-spring);
 }
 
 /* Age range 10-year step selector */
@@ -805,9 +925,9 @@ button {
 }
 
 .age-btn {
-  min-height: 38px;
+  min-height: 39px;
   padding: 5px 4px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text-primary);
@@ -817,66 +937,23 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.12s;
+  transition: transform 0.15s var(--ease-spring), background-color 0.16s ease,
+    border-color 0.16s ease, box-shadow 0.18s ease;
 }
 
 .age-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.93);
 }
 
 .age-btn.selected {
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   border-color: var(--slate-900);
   color: #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+  animation: chipPop 0.24s var(--ease-spring);
 }
 
-/* Compact Optional Preference Row */
-.pref-inline-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 10px 14px;
-  box-shadow: var(--shadow-card);
-}
-
-.pref-inline-actions {
-  display: flex;
-  gap: 7px;
-  flex-shrink: 0;
-}
-
-.pref-pill {
-  min-height: 38px;
-  padding: 6px 13px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: all 0.12s;
-}
-
-.pref-pill.selected-like {
-  background: #ecfdf5;
-  border-color: #10b981;
-  color: #047857;
-}
-
-.pref-pill.selected-dislike {
-  background: #fff7ed;
-  border-color: #f97316;
-  color: #c2410c;
-}
-
-/* Used in Edit Modal */
+/* Preference buttons */
 .pref-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -884,38 +961,53 @@ button {
 }
 
 .pref-btn {
-  min-height: 46px;
-  border-radius: 12px;
+  min-height: 48px;
+  border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
+  transition: transform 0.16s var(--ease-spring), background 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
+}
+
+.pref-btn:active {
+  transform: scale(0.95);
 }
 
 .pref-btn.selected-like {
-  background: #ecfdf5;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
   border-color: #10b981;
   color: #047857;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
 .pref-btn.selected-dislike {
-  background: #fff7ed;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
   border-color: #f97316;
   color: #c2410c;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);
+  animation: chipPop 0.26s var(--ease-spring);
 }
 
 .toggle-small-btn {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 8px;
   background: var(--bg-subtle);
+  transition: background-color 0.15s;
+}
+
+.toggle-small-btn:active {
+  background: var(--border);
 }
 
 /* Quick tags & Reason textarea */
@@ -927,8 +1019,8 @@ button {
 }
 
 .quick-tag {
-  min-height: 34px;
-  padding: 5px 10px;
+  min-height: 35px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--bg-subtle);
@@ -938,17 +1030,20 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: all 0.12s;
+  transition: transform 0.15s var(--ease-spring), background-color 0.15s,
+    border-color 0.15s, color 0.15s;
 }
 
 .quick-tag:active {
-  transform: scale(0.96);
+  transform: scale(0.93);
 }
 
 .quick-tag.active {
   background: var(--slate-900);
   border-color: var(--slate-900);
   color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+  animation: chipPop 0.24s var(--ease-spring);
 }
 
 .quick-tag.add-tag {
@@ -959,8 +1054,8 @@ button {
 .reason-textarea {
   width: 100%;
   min-height: 78px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 10px 13px;
+  border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: #ffffff;
   color: var(--text-primary);
@@ -968,20 +1063,26 @@ button {
   line-height: 1.45;
   resize: vertical;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 
 .reason-textarea:focus {
   border-color: var(--slate-900);
-  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 0 0 3.5px rgba(15, 23, 42, 0.08);
 }
 
-/* Primary Save Button */
+/* Primary Save Button + Burst Container */
+.save-btn-wrap {
+  position: relative;
+}
+
 .save-btn {
   width: 100%;
-  min-height: 54px;
-  border-radius: 15px;
-  background: var(--slate-900);
+  min-height: 56px;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
   font-size: 16px;
   font-weight: 800;
@@ -989,22 +1090,44 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
-  transition: transform 0.1s, background-color 0.15s;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.16s var(--ease-spring), background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.save-btn:hover {
+  transform: translateY(-1px);
 }
 
 .save-btn:active {
-  transform: scale(0.98);
-  background: #020617;
+  transform: scale(0.96);
 }
 
 .save-btn.ready-buy {
-  background: var(--green-600);
-  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .save-btn.ready-nobuy {
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+}
+
+/* Confetti Burst Particles on Save */
+.burst-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 20;
+}
+
+.burst-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  animation: burstFly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Summary Tab */
@@ -1017,16 +1140,42 @@ button {
 .kpi-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 10px 8px;
+  border-radius: 15px;
+  padding: 11px 8px;
   text-align: center;
   box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+  animation: cardRise 0.32s var(--ease-smooth) both;
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #cbd5e1;
+}
+
+.kpi-card.kpi-buy::before {
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+}
+
+.kpi-card.kpi-nobuy::before {
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+}
+
+.kpi-card.kpi-pct::before {
+  background: linear-gradient(90deg, #0d9488, #14b8a6);
 }
 
 .kpi-value {
   font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-value.green {
@@ -1100,18 +1249,18 @@ button {
 
 .pct-bar-track {
   width: 100%;
-  height: 5px;
+  height: 6px;
   background: #e2e8f0;
   border-radius: 999px;
-  margin-top: 4px;
+  margin-top: 5px;
   overflow: hidden;
 }
 
 .pct-bar-fill {
   height: 100%;
-  background: var(--green-600);
+  background: linear-gradient(90deg, #16a34a 0%, #10b981 100%);
   border-radius: 999px;
-  transition: width 0.25s ease;
+  transition: width 0.45s var(--ease-smooth);
 }
 
 /* Filter chips */
@@ -1137,6 +1286,11 @@ button {
   border: 1px solid var(--border-strong);
   background: #ffffff;
   color: var(--text-secondary);
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s, color 0.15s;
+}
+
+.filter-pill:active {
+  transform: scale(0.94);
 }
 
 .filter-pill.active {
@@ -1155,11 +1309,19 @@ button {
 .record-item {
   background: var(--bg-card);
   border: 1px solid var(--border);
+  border-left: 4px solid var(--green-500);
   border-radius: 14px;
   padding: 12px 13px;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035);
+  transition: transform 0.16s var(--ease-smooth), box-shadow 0.16s ease;
+  animation: cardRise 0.28s var(--ease-smooth) both;
+}
+
+.record-item.nobuy {
+  border-left-color: var(--red-500);
 }
 
 .record-top {
@@ -1219,7 +1381,7 @@ button {
 .record-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1232,9 +1394,11 @@ button {
   justify-content: center;
   color: var(--text-muted);
   background: var(--bg-subtle);
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
 }
 
 .icon-action-btn:active {
+  transform: scale(0.9);
   background: var(--border);
 }
 
@@ -1283,7 +1447,7 @@ button {
   font-size: 14px;
   color: var(--text-secondary);
   background: var(--bg-subtle);
-  padding: 8px 10px;
+  padding: 8px 11px;
   border-radius: 10px;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1315,10 +1479,12 @@ button {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  margin-top: 6px;
+  margin-top: 8px;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
 }
 
 .clear-all-btn:active {
+  transform: scale(0.97);
   background: var(--red-100);
 }
 
@@ -1331,19 +1497,20 @@ button {
   width: 100%;
   max-width: 540px;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
-  padding: 6px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border-top: 1px solid rgba(226, 232, 240, 0.9);
+  padding: 7px 12px calc(9px + env(safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.05);
 }
 
 .nav-tab {
   min-height: 50px;
-  border-radius: 13px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1351,12 +1518,18 @@ button {
   font-size: 14px;
   font-weight: 700;
   color: var(--text-muted);
-  transition: all 0.15s;
+  transition: transform 0.15s var(--ease-spring), background 0.2s ease, color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.nav-tab:active {
+  transform: scale(0.95);
 }
 
 .nav-tab.active {
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
 }
 
 .nav-badge {
@@ -1366,6 +1539,7 @@ button {
   border-radius: 999px;
   background: #e2e8f0;
   color: var(--slate-900);
+  animation: badgePop 0.3s var(--ease-spring);
 }
 
 .nav-tab.active .nav-badge {
@@ -1377,7 +1551,7 @@ button {
 .toast-container {
   position: fixed;
   left: 50%;
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: calc(100% - 28px);
   max-width: 490px;
@@ -1389,10 +1563,11 @@ button {
 
 .toast-pill {
   pointer-events: auto;
-  background: #0f172a;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
   color: #ffffff;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 15px;
   font-size: 14px;
   font-weight: 600;
   box-shadow: var(--shadow-float);
@@ -1401,36 +1576,31 @@ button {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  animation: toastIn 0.2s ease-out;
+  animation: toastSpring 0.32s var(--ease-spring) both;
 }
 
 .toast-pill.error {
-  background: var(--red-700);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
 }
 
 .toast-pill.success {
-  background: #065f46;
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
 }
 
 .toast-undo-btn {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  transition: transform 0.12s var(--ease-spring), background-color 0.15s;
 }
 
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.toast-undo-btn:active {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.32);
 }
 
 /* Modals / Bottom sheets */
@@ -1438,12 +1608,14 @@ button {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px;
-  animation: fadeIn 0.15s ease-out;
+  padding: 10px;
+  animation: fadeIn 0.18s ease-out;
 }
 
 @media (min-width: 560px) {
@@ -1458,10 +1630,20 @@ button {
   max-height: 88dvh;
   overflow-y: auto;
   background: #ffffff;
-  border-radius: 20px;
-  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-  animation: sheetUp 0.18s ease-out;
+  border-radius: 22px;
+  padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  animation: sheetSpring 0.28s var(--ease-smooth);
+}
+
+.modal-sheet::before {
+  content: '';
+  display: block;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  margin: 0 auto 12px;
 }
 
 .modal-header {
@@ -1487,6 +1669,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
+}
+
+.modal-close-btn:active {
+  transform: scale(0.9);
+  background: var(--border);
 }
 
 .form-field {
@@ -1516,24 +1704,40 @@ button {
   color: var(--text-primary);
   font-size: 15px;
   font-weight: 700;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
+}
+
+.btn-secondary:active {
+  transform: scale(0.96);
+  background: var(--bg-subtle);
 }
 
 .btn-primary {
   min-height: 48px;
   border-radius: 13px;
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
+  transition: transform 0.14s var(--ease-spring);
+}
+
+.btn-primary:active {
+  transform: scale(0.96);
 }
 
 .btn-danger {
   min-height: 48px;
   border-radius: 13px;
-  background: var(--red-600);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
+  transition: transform 0.14s var(--ease-spring);
+}
+
+.btn-danger:active {
+  transform: scale(0.96);
 }
 
 .manage-list {
@@ -1553,6 +1757,7 @@ button {
   border: 1px solid var(--border-strong);
   font-size: 13px;
   font-weight: 600;
+  transition: transform 0.14s var(--ease-spring), background-color 0.15s;
 }
 
 .manage-chip.selectable {
@@ -1569,6 +1774,17 @@ button {
   font-size: 13px;
   font-weight: 600;
   padding: 2px 2px;
+}
+
+.manage-chip-del {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .manage-chip.selectable.selected .manage-chip-del {
@@ -1659,7 +1875,7 @@ button {
 }
 
 .flavor-chip.selected .flavor-chip-price {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 
@@ -1669,7 +1885,7 @@ button {
 }
 
 .flavor-chip.tasted.selected {
-  background: var(--slate-900);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   border-color: var(--slate-900);
 }
 
@@ -1693,17 +1909,7 @@ button {
   background: var(--green-50);
   color: var(--green-700);
   border: 1px solid var(--green-200);
-}
-
-.manage-chip-del {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #e2e8f0;
-  color: #475569;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  animation: badgePop 0.28s var(--ease-spring);
 }
 
 .segmented-control {
@@ -1722,12 +1928,130 @@ button {
   font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .segmented-btn.active {
   background: #ffffff;
   color: var(--text-primary);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+/* Keyframes */
+@keyframes pulseDot {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@keyframes chipPop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cardPop {
+  0% {
+    transform: scale(0.95);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.6;
+  }
+  65% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0.3;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shakeX {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes burstFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--bx), var(--by)) scale(0.2);
+  }
+}
+
+@keyframes toastSpring {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes fadeIn {
@@ -1739,13 +2063,23 @@ button {
   }
 }
 
-@keyframes sheetUp {
+@keyframes sheetSpring {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(24px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

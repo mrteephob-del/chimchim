@@ -27,7 +27,9 @@ export function BottomNav({ activeTab, recordCount, onChangeTab }: BottomNavProp
       >
         <BarChart3 size={19} />
         <span>สรุปผลและรายการ</span>
-        <span className="nav-badge">{recordCount}</span>
+        <span key={recordCount} className="nav-badge">
+          {recordCount}
+        </span>
       </button>
     </nav>
   );
