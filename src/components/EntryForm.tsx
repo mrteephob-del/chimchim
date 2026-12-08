@@ -305,7 +305,7 @@ export function EntryForm({
             onClick={onOpenAddFlavor}
           >
             <Plus size={14} />
-            <span>เพิ่มรส</span>
+            <span>{config.flavors.length === 0 ? 'เพิ่มรสชาติแรก' : 'เพิ่มรส'}</span>
           </button>
         </div>
       </section>

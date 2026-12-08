@@ -56,7 +56,9 @@ export interface FlavorSummaryRow {
   buyPercent: number; // 0 to 1
 }
 
-export const DEFAULT_FLAVORS: string[] = [
+export const DEFAULT_FLAVORS: string[] = [];
+
+export const LEGACY_DEFAULT_FLAVORS: string[] = [
   'รสเผ็ดเกาหลี',
   'รสดั้งเดิม',
   'รสชีส',

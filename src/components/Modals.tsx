@@ -339,9 +339,8 @@ export function ProjectSettingsModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const finalFlavors = flavors.length > 0 ? flavors : config.flavors;
     const prunedPrices: Record<string, string> = {};
-    for (const f of finalFlavors) {
+    for (const f of flavors) {
       const p = flavorPrices[f]?.trim();
       if (p) prunedPrices[f] = p;
     }
@@ -352,7 +351,7 @@ export function ProjectSettingsModal({
       brand: brand.trim(),
       price: '',
       originCountry,
-      flavors: finalFlavors,
+      flavors,
       flavorPrices: prunedPrices,
       countries: countries.length > 0 ? countries : config.countries,
       quickTags,
@@ -506,23 +505,37 @@ export function ProjectSettingsModal({
                 </button>
               </div>
               <div className="flavor-price-list">
-                {flavors.map((f) => (
-                  <div key={f} className="flavor-price-row">
-                    <span className="flavor-price-name">{f}</span>
-                    <div className="flavor-price-controls">
-                      <div className="inline-price-box">
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          className="inline-price-input"
-                          placeholder="ราคา"
-                          value={flavorPrices[f] ?? ''}
-                          onChange={(e) => handleFlavorPriceChange(f, e.target.value)}
-                          aria-label={`ราคา ${f}`}
-                        />
-                        <span className="inline-price-unit">฿</span>
-                      </div>
-                      {flavors.length > 1 && (
+                {flavors.length === 0 ? (
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: 'var(--text-muted)',
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: 'var(--bg-subtle)',
+                      border: '1px dashed var(--border-strong)',
+                      textAlign: 'center',
+                    }}
+                  >
+                    ยังไม่มีรายการรสชาติ — พิมพ์ชื่อรสชาติด้านบนแล้วกด + เพื่อเพิ่มเองได้เลย
+                  </div>
+                ) : (
+                  flavors.map((f) => (
+                    <div key={f} className="flavor-price-row">
+                      <span className="flavor-price-name">{f}</span>
+                      <div className="flavor-price-controls">
+                        <div className="inline-price-box">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            className="inline-price-input"
+                            placeholder="ราคา"
+                            value={flavorPrices[f] ?? ''}
+                            onChange={(e) => handleFlavorPriceChange(f, e.target.value)}
+                            aria-label={`ราคา ${f}`}
+                          />
+                          <span className="inline-price-unit">฿</span>
+                        </div>
                         <button
                           type="button"
                           className="manage-chip-del"
@@ -531,10 +544,10 @@ export function ProjectSettingsModal({
                         >
                           <X size={12} />
                         </button>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 

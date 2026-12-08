@@ -489,7 +489,13 @@ export default function App() {
               playTap();
               setShowProjectSettings(true);
             }}
-            onOpenKioskMode={() => setKioskOpen(true)}
+            onOpenKioskMode={() => {
+              if (config.flavors.length === 0) {
+                showToast('กรุณาเพิ่มรสชาติอย่างน้อย 1 รสชาติก่อนเปิดโหมดลูกค้า', 'error');
+                return;
+              }
+              setKioskOpen(true);
+            }}
             onOpenAddFlavor={() => {
               playTap();
               setShowAddFlavor(true);

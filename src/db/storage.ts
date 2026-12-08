@@ -1,5 +1,6 @@
 import {
   createDefaultConfig,
+  LEGACY_DEFAULT_FLAVORS,
   type FlavorSummaryRow,
   type ProjectConfig,
   type RecentTaster,
@@ -15,6 +16,38 @@ const META_CONFIG_KEY = 'project_config';
 // LocalStorage mirror keys for fallback & instant synchronous resilience
 const LS_RECORDS_KEY = 'chimchim_records_v1';
 const LS_CONFIG_KEY = 'chimchim_config_v1';
+const LS_MIGRATE_EMPTY_FLAVORS_KEY = 'chimchim_cleared_default_flavors_v1';
+
+function isExactLegacyDefaultFlavors(flavors: string[]): boolean {
+  return (
+    flavors.length === LEGACY_DEFAULT_FLAVORS.length &&
+    LEGACY_DEFAULT_FLAVORS.every((f, idx) => flavors[idx] === f)
+  );
+}
+
+function migrateLegacyDefaultFlavors(
+  cfg: ProjectConfig,
+  markMigrated: boolean
+): { config: ProjectConfig; changed: boolean } {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(LS_MIGRATE_EMPTY_FLAVORS_KEY) === '1') {
+      return { config: cfg, changed: false };
+    }
+    const matched = isExactLegacyDefaultFlavors(cfg.flavors);
+    if (markMigrated && typeof localStorage !== 'undefined') {
+      localStorage.setItem(LS_MIGRATE_EMPTY_FLAVORS_KEY, '1');
+    }
+    if (matched) {
+      return {
+        config: { ...cfg, flavors: [], flavorPrices: {} },
+        changed: true,
+      };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { config: cfg, changed: false };
+}
 
 function isIndexedDBAvailable(): boolean {
   return typeof indexedDB !== 'undefined';
@@ -105,7 +138,12 @@ function readConfigFromLocalStorage(): ProjectConfig | null {
     if (typeof localStorage === 'undefined') return null;
     const raw = localStorage.getItem(LS_CONFIG_KEY);
     if (!raw) return null;
-    return { ...createDefaultConfig(), ...JSON.parse(raw) };
+    const merged = { ...createDefaultConfig(), ...JSON.parse(raw) };
+    const { config, changed } = migrateLegacyDefaultFlavors(merged, false);
+    if (changed) {
+      mirrorConfigToLocalStorage(config);
+    }
+    return config;
   } catch {
     return null;
   }
@@ -242,7 +280,12 @@ export async function loadConfig(): Promise<ProjectConfig> {
       };
     });
     if (stored) {
-      return { ...defaults, ...stored };
+      const merged = { ...defaults, ...stored };
+      const { config, changed } = migrateLegacyDefaultFlavors(merged, true);
+      if (changed) {
+        await saveConfig(config);
+      }
+      return config;
     }
     return readConfigFromLocalStorage() ?? defaults;
   } catch {
