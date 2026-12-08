@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Plus, ShoppingBag, ThumbsDown, ThumbsUp, X, XCircle } from 'lucide-react';
 import {
   AGE_RANGES,
@@ -10,20 +10,125 @@ import {
   type TasteRecord,
 } from '../types';
 
-function useBodyScrollLock() {
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, []);
-}
-
 function sanitizePriceInput(raw: string): string {
   const cleaned = raw.replace(/[^0-9.]/g, '');
   const parts = cleaned.split('.');
   return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+}
+
+/* ---------- Smooth Slide-Up & Swipe-Down Bottom Sheet Wrapper ---------- */
+interface BottomSheetModalProps {
+  title?: string;
+  onClose: () => void;
+  children: (requestClose: () => void) => ReactNode;
+}
+
+function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startYRef = useRef(0);
+  const closingRef = useRef(false);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setIsDragging(false);
+    setDragY(0);
+    setIsOpen(false);
+    window.setTimeout(() => {
+      onClose();
+    }, 310);
+  }, [onClose]);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Double rAF guarantees initial translate3d(0, 100%, 0) paints before sliding up smoothly
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setIsOpen(true));
+    });
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [requestClose]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    // Ignore button clicks inside header (like close X)
+    if ((e.target as HTMLElement).closest('button')) return;
+    startYRef.current = e.clientY;
+    setIsDragging(true);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging) return;
+    const delta = e.clientY - startYRef.current;
+    setDragY(delta > 0 ? delta : 0);
+  };
+
+  const handlePointerEnd = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    if (dragY > 95) {
+      requestClose();
+    } else {
+      setDragY(0);
+    }
+  };
+
+  const sheetStyle =
+    isDragging || dragY > 0
+      ? { transform: `translate3d(0, ${dragY}px, 0)` }
+      : undefined;
+
+  return (
+    <div
+      className={`modal-backdrop ${isOpen ? 'open' : ''}`}
+      onClick={requestClose}
+    >
+      <div
+        className={`modal-sheet ${isOpen ? 'open' : ''} ${isDragging ? 'dragging' : ''}`}
+        style={sheetStyle}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="modal-drag-zone"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+        >
+          <div className="modal-handle" aria-hidden="true" />
+          {title && (
+            <div className="modal-header">
+              <h2 className="modal-title">{title}</h2>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={requestClose}
+                aria-label="ปิด"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          )}
+        </div>
+        {children(requestClose)}
+      </div>
+    </div>
+  );
 }
 
 /* ---------- Add Single Item Modal (Quick Tag) ---------- */
@@ -42,7 +147,6 @@ export function AddTextModal({
   onConfirm,
   onClose,
 }: AddTextModalProps) {
-  useBodyScrollLock();
   const [value, setValue] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -53,15 +157,8 @@ export function AddTextModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" aria-hidden="true" />
-        <div className="modal-header">
-          <h2 className="modal-title">{title}</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
-            <X size={18} />
-          </button>
-        </div>
+    <BottomSheetModal title={title} onClose={onClose}>
+      {(requestClose) => (
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-field">
@@ -77,7 +174,7 @@ export function AddTextModal({
           </div>
           <div className="modal-footer">
             <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={onClose}>
+              <button type="button" className="btn-secondary" onClick={requestClose}>
                 ยกเลิก
               </button>
               <button type="submit" className="btn-primary" disabled={!value.trim()}>
@@ -86,8 +183,8 @@ export function AddTextModal({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </BottomSheetModal>
   );
 }
 
@@ -98,7 +195,6 @@ interface AddFlavorModalProps {
 }
 
 export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
-  useBodyScrollLock();
   const [flavor, setFlavor] = useState('');
   const [priceOverride, setPriceOverride] = useState('');
 
@@ -110,15 +206,8 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" aria-hidden="true" />
-        <div className="modal-header">
-          <h2 className="modal-title">เพิ่มรสชาติใหม่</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
-            <X size={18} />
-          </button>
-        </div>
+    <BottomSheetModal title="เพิ่มรสชาติใหม่" onClose={onClose}>
+      {(requestClose) => (
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-field">
@@ -149,7 +238,7 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
           </div>
           <div className="modal-footer">
             <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={onClose}>
+              <button type="button" className="btn-secondary" onClick={requestClose}>
                 ยกเลิก
               </button>
               <button type="submit" className="btn-primary" disabled={!flavor.trim()}>
@@ -158,8 +247,8 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </BottomSheetModal>
   );
 }
 
@@ -175,7 +264,6 @@ export function ProjectSettingsModal({
   onSave,
   onClose,
 }: ProjectSettingsModalProps) {
-  useBodyScrollLock();
   const [projectName, setProjectName] = useState(config.projectName);
   const [testDate, setTestDate] = useState(config.testDate);
   const [brand, setBrand] = useState(config.brand);
@@ -263,16 +351,8 @@ export function ProjectSettingsModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" aria-hidden="true" />
-        <div className="modal-header">
-          <h2 className="modal-title">ตั้งค่ารอบการชิมและข้อมูลสินค้า</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
-            <X size={18} />
-          </button>
-        </div>
-
+    <BottomSheetModal title="ตั้งค่ารอบการชิมและข้อมูลสินค้า" onClose={onClose}>
+      {(requestClose) => (
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-field">
@@ -497,7 +577,7 @@ export function ProjectSettingsModal({
 
           <div className="modal-footer">
             <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={onClose}>
+              <button type="button" className="btn-secondary" onClick={requestClose}>
                 ยกเลิก
               </button>
               <button type="submit" className="btn-primary">
@@ -506,8 +586,8 @@ export function ProjectSettingsModal({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </BottomSheetModal>
   );
 }
 
@@ -527,7 +607,6 @@ export function EditRecordModal({
   onSave,
   onClose,
 }: EditRecordModalProps) {
-  useBodyScrollLock();
   const [flavor, setFlavor] = useState(record.flavor);
   const [brand, setBrand] = useState(record.brand);
   const [originCountry, setOriginCountry] = useState(record.originCountry);
@@ -565,16 +644,8 @@ export function EditRecordModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" aria-hidden="true" />
-        <div className="modal-header">
-          <h2 className="modal-title">แก้ไขรายการบันทึก</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
-            <X size={18} />
-          </button>
-        </div>
-
+    <BottomSheetModal title="แก้ไขรายการบันทึก" onClose={onClose}>
+      {(requestClose) => (
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-field">
@@ -744,7 +815,7 @@ export function EditRecordModal({
 
           <div className="modal-footer">
             <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={onClose}>
+              <button type="button" className="btn-secondary" onClick={requestClose}>
                 ยกเลิก
               </button>
               <button type="submit" className="btn-primary" disabled={!tasterName.trim()}>
@@ -753,8 +824,8 @@ export function EditRecordModal({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </BottomSheetModal>
   );
 }
 
@@ -770,48 +841,56 @@ export function ConfirmClearModal({
   onConfirm,
   onClose,
 }: ConfirmClearModalProps) {
-  useBodyScrollLock();
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" aria-hidden="true" />
-        <div className="modal-body" style={{ paddingTop: 18 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
+    <BottomSheetModal onClose={onClose}>
+      {(requestClose) => (
+        <>
+          <div className="modal-body" style={{ paddingTop: 14 }}>
             <div
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: '50%',
-                background: '#fee2e2',
-                color: '#dc2626',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                justifyContent: 'center',
+                textAlign: 'center',
+                gap: 10,
               }}
             >
-              <AlertTriangle size={26} />
+              <div
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: '50%',
+                  background: '#fee2e2',
+                  color: '#dc2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <AlertTriangle size={26} />
+              </div>
+              <h2 className="modal-title" style={{ whiteSpace: 'normal' }}>
+                ล้างข้อมูลทั้งหมดใช่หรือไม่?
+              </h2>
+              <p style={{ margin: 0, color: '#475569', fontSize: 14 }}>
+                รายการผลชิมทั้งหมด <strong>{count} รายการ</strong> จะถูกลบออกจากเครื่องถาวร
+                แนะนำให้กด Export Excel เก็บไว้ก่อนเริ่มรอบใหม่
+              </p>
             </div>
-            <h2 className="modal-title" style={{ whiteSpace: 'normal' }}>
-              ล้างข้อมูลทั้งหมดใช่หรือไม่?
-            </h2>
-            <p style={{ margin: 0, color: '#475569', fontSize: 14 }}>
-              รายการผลชิมทั้งหมด <strong>{count} รายการ</strong> จะถูกลบออกจากเครื่องถาวร
-              แนะนำให้กด Export Excel เก็บไว้ก่อนเริ่มรอบใหม่
-            </p>
           </div>
-        </div>
 
-        <div className="modal-footer">
-          <div className="modal-actions">
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              ยกเลิก
-            </button>
-            <button type="button" className="btn-danger" onClick={onConfirm}>
-              ยืนยันล้างข้อมูล
-            </button>
+          <div className="modal-footer">
+            <div className="modal-actions">
+              <button type="button" className="btn-secondary" onClick={requestClose}>
+                ยกเลิก
+              </button>
+              <button type="button" className="btn-danger" onClick={onConfirm}>
+                ยืนยันล้างข้อมูล
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </BottomSheetModal>
   );
 }
