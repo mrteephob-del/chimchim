@@ -301,7 +301,6 @@ export default function App() {
 
       {showAddFlavor && (
         <AddFlavorModal
-          defaultBrandPrice={config.price}
           onConfirm={handleAddFlavor}
           onClose={() => setShowAddFlavor(false)}
         />

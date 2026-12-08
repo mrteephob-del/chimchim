@@ -177,14 +177,13 @@ describe('storage helpers', () => {
     expect(summary[0].buyPercent).toBeCloseTo(2 / 3);
   });
 
-  it('resolves per-flavor price overrides with fallback to brand default price', () => {
+  it('resolves per-flavor price cleanly', () => {
     const cfg: ProjectConfig = {
       ...createDefaultConfig(),
-      price: '45',
       flavorPrices: { รสชีส: '52' },
     };
     expect(getEffectiveFlavorPrice(cfg, 'รสชีส')).toBe('52');
-    expect(getEffectiveFlavorPrice(cfg, 'รสดั้งเดิม')).toBe('45');
+    expect(getEffectiveFlavorPrice(cfg, 'รสดั้งเดิม')).toBe('');
   });
 
   it('tracks tasted flavors per taster and advances to the next untasted flavor', () => {

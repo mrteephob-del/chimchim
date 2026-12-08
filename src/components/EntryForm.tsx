@@ -69,7 +69,7 @@ export function EntryForm({
   const [reason, setReason] = useState('');
   const [missingSection, setMissingSection] = useState<string | null>(null);
 
-  const hasProductMeta = Boolean(config.brand || config.originCountry || config.price);
+  const hasProductMeta = Boolean(config.brand || config.originCountry);
   const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
 
   const tastedFlavors = useMemo(
@@ -172,9 +172,6 @@ export function EntryForm({
                 {config.brand && <span className="product-summary-pill">{config.brand}</span>}
                 {config.originCountry && (
                   <span className="product-summary-pill">{config.originCountry}</span>
-                )}
-                {!config.brand && !config.originCountry && config.price && (
-                  <span className="product-summary-pill price">{config.price} บาท</span>
                 )}
               </>
             ) : (

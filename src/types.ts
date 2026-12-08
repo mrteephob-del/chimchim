@@ -93,9 +93,7 @@ export function getTodayISO(): string {
 }
 
 export function getEffectiveFlavorPrice(config: ProjectConfig, flavor: string): string {
-  const override = config.flavorPrices?.[flavor]?.trim();
-  if (override) return override;
-  return config.price?.trim() ?? '';
+  return config.flavorPrices?.[flavor]?.trim() ?? '';
 }
 
 export function createDefaultConfig(): ProjectConfig {

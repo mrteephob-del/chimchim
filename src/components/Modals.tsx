@@ -75,15 +75,13 @@ function sanitizePriceInput(raw: string): string {
   return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
 }
 
-/* ---------- Add Flavor Modal (with optional per-flavor price) ---------- */
+/* ---------- Add Flavor Modal (with per-flavor price) ---------- */
 interface AddFlavorModalProps {
-  defaultBrandPrice: string;
   onConfirm: (flavor: string, priceOverride: string) => void;
   onClose: () => void;
 }
 
 export function AddFlavorModal({
-  defaultBrandPrice,
   onConfirm,
   onClose,
 }: AddFlavorModalProps) {
@@ -119,15 +117,13 @@ export function AddFlavorModal({
             />
           </div>
           <div className="form-field">
-            <label className="form-field-label">
-              ราคาเฉพาะรสนี้ (เว้นว่าง = ใช้ราคาแบรนด์{defaultBrandPrice ? ` ${defaultBrandPrice} บาท` : ''})
-            </label>
+            <label className="form-field-label">ราคาสินค้า</label>
             <div className="price-input-wrap">
               <input
                 type="text"
                 inputMode="decimal"
                 className="price-input"
-                placeholder={defaultBrandPrice || '0'}
+                placeholder="0"
                 value={priceOverride}
                 onChange={(e) => setPriceOverride(sanitizePriceInput(e.target.value))}
               />
@@ -163,7 +159,6 @@ export function ProjectSettingsModal({
   const [projectName, setProjectName] = useState(config.projectName);
   const [testDate, setTestDate] = useState(config.testDate);
   const [brand, setBrand] = useState(config.brand);
-  const [price, setPrice] = useState(config.price);
   const [originCountry, setOriginCountry] = useState(config.originCountry);
   const [flavors, setFlavors] = useState<string[]>(config.flavors);
   const [flavorPrices, setFlavorPrices] = useState<Record<string, string>>(
@@ -177,10 +172,6 @@ export function ProjectSettingsModal({
   const [includePref, setIncludePref] = useState<ProjectConfig['includePreferenceInExcel']>(
     config.includePreferenceInExcel
   );
-
-  const handlePriceChange = (raw: string) => {
-    setPrice(sanitizePriceInput(raw));
-  };
 
   const handleAddFlavor = () => {
     const trimmed = newFlavor.trim();
@@ -241,7 +232,7 @@ export function ProjectSettingsModal({
       projectName: projectName.trim() || 'ผลการทดลองชิม',
       testDate: testDate || config.testDate,
       brand: brand.trim(),
-      price: price.trim(),
+      price: '',
       originCountry,
       flavors: finalFlavors,
       flavorPrices: prunedPrices,
@@ -283,31 +274,15 @@ export function ProjectSettingsModal({
             />
           </div>
 
-          <div className="brand-price-row">
-            <div>
-              <label className="form-field-label">ชื่อแบรนด์หลักในรอบนี้</label>
-              <input
-                type="text"
-                className="compact-input"
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                placeholder="เช่น พาลโด, มาม่า..."
-              />
-            </div>
-            <div>
-              <label className="form-field-label">ราคาเริ่มต้นแบรนด์</label>
-              <div className="price-input-wrap">
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="price-input"
-                  value={price}
-                  onChange={(e) => handlePriceChange(e.target.value)}
-                  placeholder="0"
-                />
-                <span className="price-unit">บาท</span>
-              </div>
-            </div>
+          <div className="form-field">
+            <label className="form-field-label">ชื่อแบรนด์หลักในรอบนี้</label>
+            <input
+              type="text"
+              className="text-input"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              placeholder="เช่น พาลโด, มาม่า..."
+            />
           </div>
 
           <div className="form-field">
@@ -396,7 +371,7 @@ export function ProjectSettingsModal({
                   inputMode="decimal"
                   className="inline-price-input"
                   style={{ height: 44, borderRadius: 11 }}
-                  placeholder={price || 'ราคา'}
+                  placeholder="ราคา"
                   value={newFlavorPrice}
                   onChange={(e) => setNewFlavorPrice(sanitizePriceInput(e.target.value))}
                   onKeyDown={(e) => {
@@ -428,7 +403,7 @@ export function ProjectSettingsModal({
                         type="text"
                         inputMode="decimal"
                         className="inline-price-input"
-                        placeholder={price || '-'}
+                        placeholder="ราคา"
                         value={flavorPrices[f] ?? ''}
                         onChange={(e) => handleFlavorPriceChange(f, e.target.value)}
                         aria-label={`ราคา ${f}`}
