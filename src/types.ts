@@ -30,6 +30,9 @@ export interface TasteRecord {
 export interface ProjectConfig {
   projectName: string;
   testDate: string; // YYYY-MM-DD
+  brand: string;
+  originCountry: string;
+  price: string;
   flavors: string[];
   countries: string[];
   quickTags: string[];
@@ -92,6 +95,9 @@ export function createDefaultConfig(): ProjectConfig {
   return {
     projectName: 'สรุปผลการชิมบะหมี่พาลโด',
     testDate: getTodayISO(),
+    brand: '',
+    originCountry: '',
+    price: '',
     flavors: [...DEFAULT_FLAVORS],
     countries: [...DEFAULT_COUNTRIES],
     quickTags: [...DEFAULT_QUICK_TAGS],

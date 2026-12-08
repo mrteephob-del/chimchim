@@ -34,12 +34,10 @@ export default function App() {
   const [selectedFlavor, setSelectedFlavor] = useState<string>(
     initial.config.flavors[0] ?? ''
   );
-  const [selectedCountry, setSelectedCountry] = useState<string>('');
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showAddFlavor, setShowAddFlavor] = useState(false);
-  const [showAddCountry, setShowAddCountry] = useState(false);
   const [showAddQuickTag, setShowAddQuickTag] = useState(false);
   const [editingRecord, setEditingRecord] = useState<TasteRecord | null>(null);
   const [showConfirmClear, setShowConfirmClear] = useState(false);
@@ -94,9 +92,9 @@ export default function App() {
       const newRecord: TasteRecord = {
         id: generateId(),
         flavor: payload.flavor,
-        brand: payload.brand,
-        originCountry: payload.originCountry,
-        price: payload.price,
+        brand: config.brand,
+        originCountry: config.originCountry,
+        price: config.price,
         gender: payload.gender,
         ageRange: payload.ageRange,
         tasterName: payload.tasterName,
@@ -121,7 +119,7 @@ export default function App() {
         newRecord.id
       );
     },
-    [showToast]
+    [config.brand, config.originCountry, config.price, showToast]
   );
 
   const handleUndoRecord = useCallback(
@@ -173,20 +171,6 @@ export default function App() {
     [config, persistConfig, showToast]
   );
 
-  const handleAddCountry = useCallback(
-    async (countryName: string) => {
-      const exists = config.countries.includes(countryName);
-      if (!exists) {
-        const next = { ...config, countries: [...config.countries, countryName] };
-        await persistConfig(next);
-      }
-      setSelectedCountry(countryName);
-      setShowAddCountry(false);
-      showToast(`เพิ่มประเทศ "${countryName}" แล้ว`, 'success');
-    },
-    [config, persistConfig, showToast]
-  );
-
   const handleAddQuickTag = useCallback(
     async (tag: string) => {
       if (!config.quickTags.includes(tag)) {
@@ -199,24 +183,16 @@ export default function App() {
     [config, persistConfig, showToast]
   );
 
-  const handleToggleShowPreference = useCallback(async () => {
-    const next = { ...config, showPreferenceField: !config.showPreferenceField };
-    await persistConfig(next);
-  }, [config, persistConfig]);
-
   const handleSaveProjectSettings = useCallback(
     async (updated: ProjectConfig) => {
       await persistConfig(updated);
       if (!updated.flavors.includes(selectedFlavor)) {
         setSelectedFlavor(updated.flavors[0] ?? '');
       }
-      if (selectedCountry && !updated.countries.includes(selectedCountry)) {
-        setSelectedCountry('');
-      }
       setShowProjectSettings(false);
-      showToast('บันทึกการตั้งค่ารอบการชิมแล้ว', 'success');
+      showToast('บันทึกการตั้งค่าสินค้าและรอบการชิมแล้ว', 'success');
     },
-    [persistConfig, selectedFlavor, selectedCountry, showToast]
+    [persistConfig, selectedFlavor, showToast]
   );
 
   const handleExportExcel = useCallback(() => {
@@ -248,13 +224,10 @@ export default function App() {
             config={config}
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
-            selectedCountry={selectedCountry}
             onSelectFlavor={setSelectedFlavor}
-            onSelectCountry={setSelectedCountry}
+            onOpenProjectSettings={() => setShowProjectSettings(true)}
             onOpenAddFlavor={() => setShowAddFlavor(true)}
-            onOpenAddCountry={() => setShowAddCountry(true)}
             onOpenAddQuickTag={() => setShowAddQuickTag(true)}
-            onToggleShowPreference={handleToggleShowPreference}
             onSubmit={handleAddRecord}
             onValidationError={(msg) => showToast(msg, 'error')}
           />
@@ -292,16 +265,6 @@ export default function App() {
           submitLabel="เพิ่มรสชาติ"
           onConfirm={handleAddFlavor}
           onClose={() => setShowAddFlavor(false)}
-        />
-      )}
-
-      {showAddCountry && (
-        <AddTextModal
-          title="เพิ่มประเทศนำเข้า"
-          placeholder="เช่น มาเลเซีย, สหรัฐอเมริกา..."
-          submitLabel="เพิ่มประเทศ"
-          onConfirm={handleAddCountry}
-          onClose={() => setShowAddCountry(false)}
         />
       )}
 

@@ -261,6 +261,32 @@ button {
   flex-shrink: 0;
 }
 
+.step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: #e2e8f0;
+  color: var(--slate-900);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sample-strip-card {
+  padding: 11px 13px;
+}
+
+.sample-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
 .section-sub {
   font-size: 12px;
   color: var(--text-muted);
@@ -1527,6 +1553,27 @@ button {
   border: 1px solid var(--border-strong);
   font-size: 13px;
   font-weight: 600;
+}
+
+.manage-chip.selectable {
+  padding: 4px 8px 4px 11px;
+}
+
+.manage-chip.selectable.selected {
+  background: var(--slate-900);
+  border-color: var(--slate-900);
+  color: #ffffff;
+}
+
+.manage-chip-label {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 2px;
+}
+
+.manage-chip.selectable.selected .manage-chip-del {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .manage-chip-del {

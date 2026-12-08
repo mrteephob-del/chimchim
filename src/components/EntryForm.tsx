@@ -2,11 +2,9 @@ import { useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Package,
   Pin,
   Plus,
+  Settings2,
   ShoppingBag,
   ThumbsDown,
   ThumbsUp,
@@ -25,9 +23,6 @@ import {
 
 export interface EntryFormPayload {
   flavor: string;
-  brand: string;
-  originCountry: string;
-  price: string;
   gender: Gender;
   ageRange: AgeRange;
   tasterName: string;
@@ -40,13 +35,10 @@ interface EntryFormProps {
   config: ProjectConfig;
   recentTasters: RecentTaster[];
   selectedFlavor: string;
-  selectedCountry: string;
   onSelectFlavor: (flavor: string) => void;
-  onSelectCountry: (country: string) => void;
+  onOpenProjectSettings: () => void;
   onOpenAddFlavor: () => void;
-  onOpenAddCountry: () => void;
   onOpenAddQuickTag: () => void;
-  onToggleShowPreference: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
   onValidationError: (message: string) => void;
 }
@@ -55,19 +47,13 @@ export function EntryForm({
   config,
   recentTasters,
   selectedFlavor,
-  selectedCountry,
   onSelectFlavor,
-  onSelectCountry,
+  onOpenProjectSettings,
   onOpenAddFlavor,
-  onOpenAddCountry,
   onOpenAddQuickTag,
   onSubmit,
   onValidationError,
 }: EntryFormProps) {
-  const [brand, setBrand] = useState('');
-  const [price, setPrice] = useState('');
-  const [showProductDetails, setShowProductDetails] = useState(false);
-
   const [gender, setGender] = useState<Gender | ''>('');
   const [ageRange, setAgeRange] = useState<AgeRange>('');
   const [tasterName, setTasterName] = useState('');
@@ -77,7 +63,7 @@ export function EntryForm({
   const [reason, setReason] = useState('');
   const [missingSection, setMissingSection] = useState<string | null>(null);
 
-  const hasProductMeta = Boolean(brand.trim() || selectedCountry || price.trim());
+  const hasProductMeta = Boolean(config.brand || config.originCountry || config.price);
 
   const handleSelectRecent = (taster: RecentTaster) => {
     setTasterName(taster.name);
@@ -108,22 +94,10 @@ export function EntryForm({
     }
   };
 
-  const handlePriceChange = (raw: string) => {
-    const cleaned = raw.replace(/[^0-9.]/g, '');
-    const parts = cleaned.split('.');
-    const normalized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
-    setPrice(normalized);
-  };
-
   const handleSave = () => {
     if (!selectedFlavor) {
       setMissingSection('flavor');
       onValidationError('กรุณาเลือกรสชาติที่ชิม');
-      return;
-    }
-    if (!decision) {
-      setMissingSection('decision');
-      onValidationError('กรุณาเลือกการตัดสินใจ "ซื้อ" หรือ "ไม่ซื้อ"');
       return;
     }
     if (!gender) {
@@ -137,13 +111,15 @@ export function EntryForm({
       onValidationError('กรุณากรอกชื่อผู้ชิม');
       return;
     }
+    if (!decision) {
+      setMissingSection('decision');
+      onValidationError('กรุณาเลือกการตัดสินใจ "ซื้อ" หรือ "ไม่ซื้อ"');
+      return;
+    }
 
     setMissingSection(null);
     onSubmit({
       flavor: selectedFlavor,
-      brand: brand.trim(),
-      originCountry: selectedCountry,
-      price: price.trim(),
       gender,
       ageRange,
       tasterName: trimmedName,
@@ -152,7 +128,7 @@ export function EntryForm({
       reason: reason.trim(),
     });
 
-    // Clear only reason, decision, and preference — keep product info (flavor, brand, country, price)
+    // Clear only reason, decision, and preference — keep active flavor selected
     setReason('');
     setDecision('');
     setPreference('');
@@ -169,14 +145,32 @@ export function EntryForm({
       }}
       style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
-      {/* PRIORITY 1: รสชาติที่ชิม (Most Frequent) */}
-      <section className={`section-card priority-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}>
-        <div className="section-header">
-          <div className="section-title-group">
-            <span className="required-dot" />
-            <span className="section-label">รสชาติที่ชิม</span>
+      {/* Active Sample Strip: Brand/Country/Price summary (opens Settings) + quick Flavor chips */}
+      <section className={`section-card sample-strip-card ${missingSection === 'flavor' ? 'error-ring' : ''}`}>
+        <div className="sample-strip-top">
+          <div className="product-bar-summary">
+            {hasProductMeta ? (
+              <>
+                {config.brand && <span className="product-summary-pill">{config.brand}</span>}
+                {config.originCountry && (
+                  <span className="product-summary-pill">{config.originCountry}</span>
+                )}
+                {config.price && (
+                  <span className="product-summary-pill price">{config.price} บาท</span>
+                )}
+              </>
+            ) : (
+              <span className="product-summary-empty">ยังไม่ได้ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
+            )}
           </div>
-          {selectedFlavor && <span className="section-sub">{selectedFlavor}</span>}
+          <button
+            type="button"
+            className="product-bar-action"
+            onClick={onOpenProjectSettings}
+          >
+            <Settings2 size={13} />
+            <span>ตั้งค่าสินค้า</span>
+          </button>
         </div>
 
         <div className="chips-grid">
@@ -192,7 +186,7 @@ export function EntryForm({
                   if (missingSection === 'flavor') setMissingSection(null);
                 }}
               >
-                {active && <Check size={15} strokeWidth={2.8} />}
+                {active && <Check size={14} strokeWidth={2.8} />}
                 <span>{flavor}</span>
               </button>
             );
@@ -202,55 +196,18 @@ export function EntryForm({
             className="add-chip-btn"
             onClick={onOpenAddFlavor}
           >
-            <Plus size={15} />
+            <Plus size={14} />
             <span>เพิ่มรส</span>
           </button>
         </div>
       </section>
 
-      {/* PRIORITY 2: การตัดสินใจซื้อ (Hero Decision — Most Important Outcome) */}
-      <section className={`section-card priority-card ${missingSection === 'decision' ? 'error-ring' : ''}`}>
+      {/* 1. ผู้ชิม */}
+      <section className={`section-card ${missingSection === 'person' ? 'error-ring' : ''}`}>
         <div className="section-header">
           <div className="section-title-group">
-            <span className="required-dot" />
-            <span className="section-label">การตัดสินใจซื้อ</span>
-          </div>
-          <span className="section-sub">เลือก 1 ข้อ</span>
-        </div>
-
-        <div className="decision-grid">
-          <button
-            type="button"
-            className={`decision-card buy ${decision === 'ซื้อ' ? 'selected' : ''}`}
-            onClick={() => {
-              setDecision('ซื้อ');
-              if (missingSection === 'decision') setMissingSection(null);
-            }}
-          >
-            <ShoppingBag size={24} strokeWidth={2.5} />
-            <span>ซื้อ</span>
-          </button>
-
-          <button
-            type="button"
-            className={`decision-card nobuy ${decision === 'ไม่ซื้อ' ? 'selected' : ''}`}
-            onClick={() => {
-              setDecision('ไม่ซื้อ');
-              if (missingSection === 'decision') setMissingSection(null);
-            }}
-          >
-            <XCircle size={24} strokeWidth={2.5} />
-            <span>ไม่ซื้อ</span>
-          </button>
-        </div>
-      </section>
-
-      {/* PRIORITY 3: ข้อมูลผู้ชิม (Recent -> Gender+Name inline -> Age) */}
-      <section className={`section-card priority-card ${missingSection === 'person' ? 'error-ring' : ''}`}>
-        <div className="section-header">
-          <div className="section-title-group">
-            <span className="required-dot" />
-            <span className="section-label">ผู้ชิม (เพศ · ชื่อ · อายุ)</span>
+            <span className="step-num">1</span>
+            <span className="section-label">ผู้ชิม</span>
           </div>
           <button
             type="button"
@@ -366,10 +323,43 @@ export function EntryForm({
         </div>
       </section>
 
-      {/* PRIORITY 4: เหตุผล / ความคิดเห็น */}
+      {/* 2. ความชอบ */}
       <section className="section-card">
         <div className="section-header">
-          <span className="section-label">เหตุผล / ความคิดเห็น</span>
+          <div className="section-title-group">
+            <span className="step-num">2</span>
+            <span className="section-label">ความชอบ</span>
+          </div>
+          <span className="section-sub">แตะซ้ำเพื่อยกเลิก</span>
+        </div>
+
+        <div className="pref-row">
+          <button
+            type="button"
+            className={`pref-btn ${preference === 'ชอบ' ? 'selected-like' : ''}`}
+            onClick={() => setPreference((prev) => (prev === 'ชอบ' ? '' : 'ชอบ'))}
+          >
+            <ThumbsUp size={18} />
+            <span>ชอบ</span>
+          </button>
+          <button
+            type="button"
+            className={`pref-btn ${preference === 'ไม่ชอบ' ? 'selected-dislike' : ''}`}
+            onClick={() => setPreference((prev) => (prev === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'))}
+          >
+            <ThumbsDown size={18} />
+            <span>ไม่ชอบ</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 3. เหตุผล */}
+      <section className="section-card">
+        <div className="section-header">
+          <div className="section-title-group">
+            <span className="step-num">3</span>
+            <span className="section-label">เหตุผล</span>
+          </div>
           {reason && (
             <button
               type="button"
@@ -415,141 +405,39 @@ export function EntryForm({
         />
       </section>
 
-      {/* PRIORITY 5: ข้อมูลสินค้าเพิ่มเติม (Set once per sample, collapsible) */}
-      <section className="product-bar-card">
-        <button
-          type="button"
-          className="product-bar-trigger"
-          onClick={() => setShowProductDetails((prev) => !prev)}
-          aria-expanded={showProductDetails}
-        >
-          <div className="product-bar-summary">
-            <span className="product-bar-title">
-              <Package size={15} />
-              <span>ข้อมูลสินค้า</span>
-            </span>
-            {hasProductMeta ? (
-              <>
-                {brand.trim() && <span className="product-summary-pill">{brand.trim()}</span>}
-                {selectedCountry && <span className="product-summary-pill">{selectedCountry}</span>}
-                {price.trim() && (
-                  <span className="product-summary-pill price">{price.trim()} บาท</span>
-                )}
-              </>
-            ) : (
-              <span className="product-summary-empty">แบรนด์ · ประเทศนำเข้า · ราคา</span>
-            )}
+      {/* 4. การตัดสินใจซื้อ */}
+      <section className={`section-card ${missingSection === 'decision' ? 'error-ring' : ''}`}>
+        <div className="section-header">
+          <div className="section-title-group">
+            <span className="step-num">4</span>
+            <span className="section-label">การตัดสินใจซื้อ</span>
           </div>
-          <span className="product-bar-action">
-            <span>{showProductDetails ? 'พับเก็บ' : hasProductMeta ? 'แก้ไข' : 'ระบุเพิ่ม'}</span>
-            {showProductDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </span>
-        </button>
-
-        {showProductDetails && (
-          <div className="product-bar-body">
-            <div className="brand-price-row">
-              <div>
-                <label className="sub-label" htmlFor="input-brand">
-                  ชื่อแบรนด์
-                </label>
-                <div className="input-wrap">
-                  <input
-                    id="input-brand"
-                    type="text"
-                    className="compact-input"
-                    placeholder="เช่น พาลโด, มาม่า..."
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    autoComplete="off"
-                  />
-                  {brand && (
-                    <button
-                      type="button"
-                      className="input-clear-btn"
-                      style={{ width: 26, height: 26, right: 6 }}
-                      onClick={() => setBrand('')}
-                      aria-label="ล้างชื่อแบรนด์"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="sub-label" htmlFor="input-price">
-                  ราคาสินค้า
-                </label>
-                <div className="price-input-wrap">
-                  <input
-                    id="input-price"
-                    type="text"
-                    inputMode="decimal"
-                    className="price-input"
-                    placeholder="0"
-                    value={price}
-                    onChange={(e) => handlePriceChange(e.target.value)}
-                    autoComplete="off"
-                  />
-                  <span className="price-unit">บาท</span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <span className="sub-label">สินค้านำเข้าจากประเทศ</span>
-              <div className="option-chips-wrap">
-                {config.countries.map((country) => {
-                  const active = selectedCountry === country;
-                  return (
-                    <button
-                      key={country}
-                      type="button"
-                      className={`option-chip ${active ? 'selected' : ''}`}
-                      onClick={() => onSelectCountry(active ? '' : country)}
-                    >
-                      {active && <Check size={13} strokeWidth={2.8} />}
-                      <span>{country}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className="option-chip add-opt"
-                  onClick={onOpenAddCountry}
-                >
-                  <Plus size={13} />
-                  <span>เพิ่มประเทศ</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* PRIORITY 6 (Optional): ความชอบ — 1-line compact bar */}
-      <section className="pref-inline-card">
-        <div>
-          <div className="section-label">ความชอบ</div>
-          <div className="section-sub">ตัวเลือกเสริม</div>
+          {config.price && <span className="section-sub">ราคา {config.price} บาท</span>}
         </div>
-        <div className="pref-inline-actions">
+
+        <div className="decision-grid">
           <button
             type="button"
-            className={`pref-pill ${preference === 'ชอบ' ? 'selected-like' : ''}`}
-            onClick={() => setPreference((prev) => (prev === 'ชอบ' ? '' : 'ชอบ'))}
+            className={`decision-card buy ${decision === 'ซื้อ' ? 'selected' : ''}`}
+            onClick={() => {
+              setDecision('ซื้อ');
+              if (missingSection === 'decision') setMissingSection(null);
+            }}
           >
-            <ThumbsUp size={15} />
-            <span>ชอบ</span>
+            <ShoppingBag size={24} strokeWidth={2.5} />
+            <span>ซื้อ</span>
           </button>
+
           <button
             type="button"
-            className={`pref-pill ${preference === 'ไม่ชอบ' ? 'selected-dislike' : ''}`}
-            onClick={() => setPreference((prev) => (prev === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'))}
+            className={`decision-card nobuy ${decision === 'ไม่ซื้อ' ? 'selected' : ''}`}
+            onClick={() => {
+              setDecision('ไม่ซื้อ');
+              if (missingSection === 'decision') setMissingSection(null);
+            }}
           >
-            <ThumbsDown size={15} />
-            <span>ไม่ชอบ</span>
+            <XCircle size={24} strokeWidth={2.5} />
+            <span>ไม่ซื้อ</span>
           </button>
         </div>
       </section>

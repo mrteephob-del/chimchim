@@ -83,6 +83,9 @@ export function ProjectSettingsModal({
 }: ProjectSettingsModalProps) {
   const [projectName, setProjectName] = useState(config.projectName);
   const [testDate, setTestDate] = useState(config.testDate);
+  const [brand, setBrand] = useState(config.brand);
+  const [price, setPrice] = useState(config.price);
+  const [originCountry, setOriginCountry] = useState(config.originCountry);
   const [flavors, setFlavors] = useState<string[]>(config.flavors);
   const [newFlavor, setNewFlavor] = useState('');
   const [countries, setCountries] = useState<string[]>(config.countries);
@@ -91,6 +94,12 @@ export function ProjectSettingsModal({
   const [includePref, setIncludePref] = useState<ProjectConfig['includePreferenceInExcel']>(
     config.includePreferenceInExcel
   );
+
+  const handlePriceChange = (raw: string) => {
+    const cleaned = raw.replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    setPrice(parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned);
+  };
 
   const handleAddFlavor = () => {
     const trimmed = newFlavor.trim();
@@ -101,8 +110,11 @@ export function ProjectSettingsModal({
 
   const handleAddCountry = () => {
     const trimmed = newCountry.trim();
-    if (!trimmed || countries.includes(trimmed)) return;
-    setCountries([...countries, trimmed]);
+    if (!trimmed) return;
+    if (!countries.includes(trimmed)) {
+      setCountries([...countries, trimmed]);
+    }
+    setOriginCountry(trimmed);
     setNewCountry('');
   };
 
@@ -112,6 +124,9 @@ export function ProjectSettingsModal({
       ...config,
       projectName: projectName.trim() || 'สรุปผลการชิมสินค้า',
       testDate: testDate || config.testDate,
+      brand: brand.trim(),
+      price: price.trim(),
+      originCountry,
       flavors: flavors.length > 0 ? flavors : config.flavors,
       countries: countries.length > 0 ? countries : config.countries,
       quickTags,
@@ -123,7 +138,7 @@ export function ProjectSettingsModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 className="modal-title">ตั้งค่ารอบการชิม</h2>
+          <h2 className="modal-title">ตั้งค่ารอบการชิมและข้อมูลสินค้า</h2>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="ปิด">
             <X size={18} />
           </button>
@@ -151,30 +166,91 @@ export function ProjectSettingsModal({
             />
           </div>
 
+          <div className="brand-price-row">
+            <div>
+              <label className="form-field-label">ชื่อแบรนด์สินค้า</label>
+              <input
+                type="text"
+                className="compact-input"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                placeholder="เช่น พาลโด, มาม่า..."
+              />
+            </div>
+            <div>
+              <label className="form-field-label">ราคาสินค้า</label>
+              <div className="price-input-wrap">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="price-input"
+                  value={price}
+                  onChange={(e) => handlePriceChange(e.target.value)}
+                  placeholder="0"
+                />
+                <span className="price-unit">บาท</span>
+              </div>
+            </div>
+          </div>
+
           <div className="form-field">
-            <label className="form-field-label">คอลัมน์ &ldquo;ชอบ/ไม่ชอบ&rdquo; ในไฟล์ Excel</label>
-            <div className="segmented-control">
+            <label className="form-field-label">
+              สินค้านำเข้าจากประเทศ {originCountry ? `(เลือก: ${originCountry})` : '(แตะเพื่อเลือก)'}
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                className="text-input"
+                placeholder="เพิ่มประเทศใหม่..."
+                value={newCountry}
+                onChange={(e) => setNewCountry(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCountry();
+                  }
+                }}
+              />
               <button
                 type="button"
-                className={`segmented-btn ${includePref === 'auto' ? 'active' : ''}`}
-                onClick={() => setIncludePref('auto')}
+                className="btn-primary"
+                style={{ padding: '0 16px', flexShrink: 0 }}
+                onClick={handleAddCountry}
               >
-                อัตโนมัติ
+                <Plus size={18} />
               </button>
-              <button
-                type="button"
-                className={`segmented-btn ${includePref === 'always' ? 'active' : ''}`}
-                onClick={() => setIncludePref('always')}
-              >
-                แสดงเสมอ
-              </button>
-              <button
-                type="button"
-                className={`segmented-btn ${includePref === 'never' ? 'active' : ''}`}
-                onClick={() => setIncludePref('never')}
-              >
-                ไม่แสดง
-              </button>
+            </div>
+            <div className="manage-list">
+              {countries.map((c) => {
+                const isSelected = originCountry === c;
+                return (
+                  <span
+                    key={c}
+                    className={`manage-chip selectable ${isSelected ? 'selected' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="manage-chip-label"
+                      onClick={() => setOriginCountry(isSelected ? '' : c)}
+                    >
+                      {c}
+                    </button>
+                    {countries.length > 1 && (
+                      <button
+                        type="button"
+                        className="manage-chip-del"
+                        onClick={() => {
+                          setCountries(countries.filter((x) => x !== c));
+                          if (originCountry === c) setOriginCountry('');
+                        }}
+                        aria-label={`ลบประเทศ ${c}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
             </div>
           </div>
 
@@ -223,46 +299,29 @@ export function ProjectSettingsModal({
           </div>
 
           <div className="form-field">
-            <label className="form-field-label">จัดการประเทศนำเข้า</label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="text"
-                className="text-input"
-                placeholder="เพิ่มประเทศใหม่..."
-                value={newCountry}
-                onChange={(e) => setNewCountry(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddCountry();
-                  }
-                }}
-              />
+            <label className="form-field-label">คอลัมน์ &ldquo;ชอบ/ไม่ชอบ&rdquo; ในไฟล์ Excel</label>
+            <div className="segmented-control">
               <button
                 type="button"
-                className="btn-primary"
-                style={{ padding: '0 16px', flexShrink: 0 }}
-                onClick={handleAddCountry}
+                className={`segmented-btn ${includePref === 'auto' ? 'active' : ''}`}
+                onClick={() => setIncludePref('auto')}
               >
-                <Plus size={18} />
+                อัตโนมัติ
               </button>
-            </div>
-            <div className="manage-list">
-              {countries.map((c) => (
-                <span key={c} className="manage-chip">
-                  <span>{c}</span>
-                  {countries.length > 1 && (
-                    <button
-                      type="button"
-                      className="manage-chip-del"
-                      onClick={() => setCountries(countries.filter((x) => x !== c))}
-                      aria-label={`ลบประเทศ ${c}`}
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </span>
-              ))}
+              <button
+                type="button"
+                className={`segmented-btn ${includePref === 'always' ? 'active' : ''}`}
+                onClick={() => setIncludePref('always')}
+              >
+                แสดงเสมอ
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${includePref === 'never' ? 'active' : ''}`}
+                onClick={() => setIncludePref('never')}
+              >
+                ไม่แสดง
+              </button>
             </div>
           </div>
 
