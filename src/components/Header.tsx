@@ -4,7 +4,6 @@ import {
   Moon,
   Pencil,
   Sun,
-  Utensils,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -42,7 +41,7 @@ export function Header({
           aria-label="ตั้งค่ารอบการชิมและข้อมูลสินค้า"
         >
           <span className="header-brand-mark" aria-hidden="true">
-            <Utensils size={18} strokeWidth={2.4} />
+            <img src="./logo.png" alt="" className="header-logo-img" />
           </span>
           <div className="header-title-wrap">
             <div className="header-title-line">
