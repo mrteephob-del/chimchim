@@ -151,6 +151,18 @@ export function EntryForm({
     [config.flavors, tastedFlavors]
   );
 
+  const completedTasterNames = useMemo(() => {
+    const done = new Set<string>();
+    if (config.flavors.length === 0) return done;
+    for (const taster of recentTasters) {
+      const tasted = getTastedFlavorsForTaster(records, taster.name);
+      if (config.flavors.every((f) => tasted.has(f))) {
+        done.add(taster.name.trim().toLowerCase());
+      }
+    }
+    return done;
+  }, [config.flavors, recentTasters, records]);
+
   const triggerError = (section: 'flavor' | 'person' | 'decision', msg: string) => {
     setMissingSection(null);
     requestAnimationFrame(() => {
@@ -321,13 +333,23 @@ export function EntryForm({
               const isSelected =
                 tasterName.trim().toLowerCase() === taster.name.toLowerCase() &&
                 gender === taster.gender;
+              const isCompletedAll = completedTasterNames.has(
+                taster.name.trim().toLowerCase()
+              );
               return (
                 <button
                   key={`${taster.name}_${taster.gender}`}
                   type="button"
-                  className={`recent-chip ${isSelected ? 'active' : ''}`}
+                  className={`recent-chip ${isSelected ? 'active' : ''} ${
+                    isCompletedAll ? 'completed' : ''
+                  }`}
                   onClick={() => handleSelectRecent(taster)}
                 >
+                  {isCompletedAll && (
+                    <span className="taster-done-sticker" aria-label="ชิมครบทุกรสแล้ว">
+                      ✓ ชิมครบแล้ว
+                    </span>
+                  )}
                   <span
                     className={`recent-gender-pill ${
                       taster.gender === 'ช' ? 'male' : 'female'
