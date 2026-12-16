@@ -195,7 +195,7 @@ export function ShareSetupQrModal({
             }}
           >
             <ScanLine size={16} />
-            <span>เปิดกล้องสแกนรับผลจากลูกค้าเลย</span>
+            <span>เปิดกล้องสแกนรับผลจากผู้ชิมเลย</span>
           </button>
         </div>
       </div>
@@ -441,7 +441,7 @@ export function ScanResponseModal({
 
           <form onSubmit={handleManualPasteImport} style={{ marginTop: 12 }}>
             <label className="form-field-label">
-              หรือวางรหัสผลชิมที่ลูกค้าส่งมาทาง LINE
+              หรือวางรหัสผลชิมที่ผู้ชิมส่งมาทาง LINE
             </label>
             <div className="modal-inline-add">
               <input

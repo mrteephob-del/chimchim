@@ -382,7 +382,7 @@ export function KioskMode({
   const stepNumber = step === 'thanks' ? 4 : step;
 
   return (
-    <div className="kiosk-overlay" role="dialog" aria-modal="true" aria-label="โหมดลูกค้า">
+    <div className="kiosk-overlay" role="dialog" aria-modal="true" aria-label="โหมดผู้ชิม">
       <div className="kiosk-shell">
         {/* Top Kiosk Bar */}
         <header className="kiosk-topbar">
@@ -414,7 +414,7 @@ export function KioskMode({
               onPointerUp={cancelExitHold}
               onPointerLeave={cancelExitHold}
               onPointerCancel={cancelExitHold}
-              aria-label="กดค้าง 1 วินาทีเพื่อออกจากโหมดลูกค้า"
+              aria-label="กดค้าง 1 วินาทีเพื่อออกจากโหมดผู้ชิม"
             >
               <span
                 className="kiosk-exit-hold-fill"

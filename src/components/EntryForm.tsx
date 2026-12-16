@@ -330,10 +330,10 @@ export function EntryForm({
                 voice.stop();
                 onOpenKioskMode();
               }}
-              title="เปิดโหมดส่งให้ลูกค้าจิ้มเอง"
+              title="เปิดโหมดส่งให้ผู้ชิมจิ้มเอง"
             >
               <Smartphone size={13} />
-              <span>ลูกค้า</span>
+              <span>ผู้ชิม</span>
             </button>
             <button
               type="button"
@@ -398,7 +398,7 @@ export function EntryForm({
             }}
           >
             <QrCode size={15} />
-            <span>สร้าง QR ให้ลูกค้าสแกน</span>
+            <span>สร้าง QR ให้ผู้ชิมสแกน</span>
           </button>
           <button
             type="button"

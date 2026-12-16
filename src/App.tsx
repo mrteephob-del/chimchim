@@ -607,7 +607,7 @@ export default function App() {
             }}
             onOpenKioskMode={() => {
               if (config.flavors.length === 0) {
-                showToast('กรุณาเพิ่มรสชาติอย่างน้อย 1 รสชาติก่อนเปิดโหมดลูกค้า', 'error');
+                showToast('กรุณาเพิ่มรสชาติอย่างน้อย 1 รสชาติก่อนเปิดโหมดผู้ชิม', 'error');
                 return;
               }
               setKioskOpen(true);
