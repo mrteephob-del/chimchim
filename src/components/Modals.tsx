@@ -35,7 +35,7 @@ function sanitizePriceInput(raw: string): string {
   return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
 }
 
-/* ---------- Smooth Slide-Up & Swipe-Down Bottom Sheet Wrapper ---------- */
+/* ---------- Centered Pop-up Card Modal Wrapper ---------- */
 interface BottomSheetModalProps {
   title?: string;
   onClose: () => void;
@@ -44,8 +44,6 @@ interface BottomSheetModalProps {
 
 function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [dragY, setDragY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
   const [viewportBox, setViewportBox] = useState<{ top: number; height: number } | null>(() => {
     if (typeof window === 'undefined' || !window.visualViewport) return null;
     return {
@@ -53,7 +51,6 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
       height: window.visualViewport.height,
     };
   });
-  const startYRef = useRef(0);
   const closingRef = useRef(false);
 
   const requestClose = useCallback(() => {
@@ -62,19 +59,17 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    setIsDragging(false);
-    setDragY(0);
     setIsOpen(false);
     window.setTimeout(() => {
       onClose();
-    }, 310);
+    }, 240);
   }, [onClose]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Double rAF guarantees initial translate3d(0, 100%, 0) paints before sliding up smoothly
+    // Double rAF guarantees initial scale(0.92) paints before popping in smoothly
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => setIsOpen(true));
@@ -85,7 +80,7 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
 
-    // Keep bottom sheet cleanly lifted above iOS/Android virtual keyboard
+    // Keep pop-up card cleanly centered above iOS/Android virtual keyboard
     const vv = window.visualViewport;
     const syncViewport = () => {
       if (!vv) return;
@@ -112,30 +107,6 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     };
   }, [requestClose]);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    // Ignore button clicks inside header (like close X)
-    if ((e.target as HTMLElement).closest('button')) return;
-    startYRef.current = e.clientY;
-    setIsDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging) return;
-    const delta = e.clientY - startYRef.current;
-    setDragY(delta > 0 ? delta : 0);
-  };
-
-  const handlePointerEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    if (dragY > 95) {
-      requestClose();
-    } else {
-      setDragY(0);
-    }
-  };
-
   const backdropStyle = viewportBox
     ? {
         top: `${viewportBox.top}px`,
@@ -144,11 +115,6 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
       }
     : undefined;
 
-  const sheetStyle =
-    isDragging || dragY > 0
-      ? { transform: `translate3d(0, ${dragY}px, 0)` }
-      : undefined;
-
   return (
     <div
       className={`modal-backdrop ${isOpen ? 'open' : ''}`}
@@ -156,32 +122,22 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
       onClick={requestClose}
     >
       <div
-        className={`modal-sheet ${isOpen ? 'open' : ''} ${isDragging ? 'dragging' : ''}`}
-        style={sheetStyle}
+        className={`modal-sheet ${isOpen ? 'open' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className="modal-drag-zone"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-        >
-          <div className="modal-handle" aria-hidden="true" />
-          {title && (
-            <div className="modal-header">
-              <h2 className="modal-title">{title}</h2>
-              <button
-                type="button"
-                className="modal-close-btn"
-                onClick={requestClose}
-                aria-label="ปิด"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          )}
-        </div>
+        {title && (
+          <div className="modal-header">
+            <h2 className="modal-title">{title}</h2>
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={requestClose}
+              aria-label="ปิด"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        )}
         {children(requestClose)}
       </div>
     </div>

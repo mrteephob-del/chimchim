@@ -1901,20 +1901,20 @@ button:active {
   background: rgba(255, 255, 255, 0.32);
 }
 
-/* Modals / Silky Smooth Bottom Drawer Sheets */
+/* Modals / Cute Centered Pop-up Cards */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(74, 29, 55, 0.42);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(74, 29, 55, 0.44);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 16px;
   opacity: 0;
-  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal-backdrop.open {
@@ -1923,46 +1923,24 @@ button:active {
 
 .modal-sheet {
   width: 100%;
-  max-width: 540px;
-  max-height: calc(100% - 14px);
+  max-width: 440px;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: #fffbfd;
-  border-radius: 28px 28px 0 0;
-  box-shadow: 0 -14px 44px rgba(157, 23, 77, 0.18);
-  transform: translate3d(0, 100%, 0);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  border: 1.5px solid var(--pink-200);
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(157, 23, 77, 0.22), 0 4px 16px rgba(236, 72, 153, 0.12);
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.92);
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.24s ease;
+  will-change: transform, opacity;
 }
 
 .modal-sheet.open {
-  transform: translate3d(0, 0, 0);
-}
-
-.modal-sheet.dragging {
-  transition: none;
-}
-
-.modal-drag-zone {
-  flex-shrink: 0;
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.modal-drag-zone:active {
-  cursor: grabbing;
-}
-
-.modal-handle {
-  width: 44px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--pink-200);
-  margin: 10px auto 4px;
-  flex-shrink: 0;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .modal-header {
@@ -1970,7 +1948,7 @@ button:active {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 16px 12px;
+  padding: 15px 16px 12px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   background: #fffbfd;
@@ -1996,7 +1974,7 @@ button:active {
 
 .modal-footer {
   flex-shrink: 0;
-  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px 14px;
   border-top: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
@@ -2359,7 +2337,7 @@ button:active {
   }
 
   .modal-header {
-    padding: 4px 14px 10px;
+    padding: 13px 14px 11px;
   }
 
   .modal-body {
@@ -2367,7 +2345,7 @@ button:active {
   }
 
   .modal-footer {
-    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 11px 14px 13px;
   }
 
   .inline-price-box {
@@ -2891,8 +2869,9 @@ button:active {
   background: #251729;
 }
 
-:root[data-theme='dark'] .modal-handle {
-  background: #5b3b63;
+:root[data-theme='dark'] .modal-sheet {
+  border-color: var(--border-strong);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 :root[data-theme='dark'] .btn-secondary {
