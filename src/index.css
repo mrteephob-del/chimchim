@@ -3650,6 +3650,229 @@ button {
   color: #fbbf24;
 }
 
+/* QR Quick Bar, Setup QR Frame, Guest Response QR & Live Camera Scanner */
+.qr-quick-bar {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.qr-quick-btn {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  transition: transform 0.14s var(--ease-spring), border-color 0.15s, background 0.15s;
+}
+
+.qr-quick-btn:active {
+  transform: scale(0.95);
+}
+
+.qr-quick-btn.scan {
+  background: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
+  border-color: var(--green-200);
+  color: var(--green-700);
+}
+
+.qr-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.qr-setup-frame,
+.qr-response-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.qr-code-img {
+  width: 220px;
+  height: 220px;
+  display: block;
+  border-radius: 10px;
+}
+
+.qr-code-img.large {
+  width: 256px;
+  height: 256px;
+}
+
+.qr-response-caption {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  max-width: 240px;
+  text-align: center;
+}
+
+.qr-loading-box {
+  width: 240px;
+  height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.qr-steps-guide {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guest-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.guest-thanks-actions {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* Live Camera QR Scanner Viewfinder */
+.scanner-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 310px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0f172a;
+  border: 2px solid var(--border);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.scanner-viewport.flash-ok {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.32);
+}
+
+.scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scanner-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64%;
+  aspect-ratio: 1 / 1;
+  max-width: 210px;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid rgba(255, 255, 255, 0.82);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.42);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scanner-laser {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #22c55e, transparent);
+  box-shadow: 0 0 10px #22c55e;
+  animation: scanLaser 2s ease-in-out infinite;
+}
+
+.scanner-overlay-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scanner-status-bar {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--green-50);
+  border: 1px solid var(--green-200);
+  color: var(--green-700);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  animation: cardRise 0.22s var(--ease-smooth) both;
+}
+
+:root[data-theme='dark'] .qr-quick-btn.scan {
+  background: rgba(22, 163, 74, 0.18);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+}
+
+@keyframes scanLaser {
+  0%,
+  100% {
+    top: 12%;
+  }
+  50% {
+    top: 86%;
+  }
+}
+
 /* Keyframes */
 @keyframes pulseDot {
   0% {

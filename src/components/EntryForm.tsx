@@ -9,6 +9,8 @@ import {
   MicOff,
   Pin,
   Plus,
+  QrCode,
+  ScanLine,
   Settings2,
   ShoppingBag,
   Smartphone,
@@ -58,6 +60,8 @@ interface EntryFormProps {
   onOpenBlindReveal: () => void;
   onOpenProjectSettings: () => void;
   onOpenKioskMode: () => void;
+  onOpenSetupQr: () => void;
+  onOpenScanQr: () => void;
   onOpenAddFlavor: () => void;
   onOpenAddTaster: (draft: { name: string; gender: Gender | ''; ageRange: AgeRange }) => void;
   onOpenAddQuickTag: () => void;
@@ -91,6 +95,8 @@ export function EntryForm({
   onOpenBlindReveal,
   onOpenProjectSettings,
   onOpenKioskMode,
+  onOpenSetupQr,
+  onOpenScanQr,
   onOpenAddFlavor,
   onOpenAddTaster,
   onOpenAddQuickTag,
@@ -379,6 +385,31 @@ export function EntryForm({
           >
             <Plus size={14} />
             <span>{config.flavors.length === 0 ? 'เพิ่มรสชาติแรก' : 'เพิ่มรส'}</span>
+          </button>
+        </div>
+
+        <div className="qr-quick-bar">
+          <button
+            type="button"
+            className="qr-quick-btn ripple-btn"
+            onClick={() => {
+              playTap();
+              onOpenSetupQr();
+            }}
+          >
+            <QrCode size={15} />
+            <span>สร้าง QR ให้ลูกค้าสแกน</span>
+          </button>
+          <button
+            type="button"
+            className="qr-quick-btn scan ripple-btn"
+            onClick={() => {
+              playTap();
+              onOpenScanQr();
+            }}
+          >
+            <ScanLine size={15} />
+            <span>สแกนรับผล</span>
           </button>
         </div>
       </section>

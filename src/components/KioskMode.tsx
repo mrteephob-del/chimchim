@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
+  Copy,
   Eye,
   Lock,
   Mic,
   MicOff,
   Plus,
+  QrCode,
   Sparkles,
 } from 'lucide-react';
+import { generateId } from '../db/storage';
 import {
   AGE_RANGES,
   getBlindSampleCode,
@@ -21,8 +24,10 @@ import {
   type ProjectConfig,
   type PurchaseDecision,
   type RecentTaster,
+  type TasteRecord,
 } from '../types';
-import { playBuy, playCardFlip, playFanfare, playNoBuy, playTap } from '../utils/sound';
+import { encodeResponseQr, generateQrDataUrl } from '../utils/qrCodec';
+import { playBuy, playCardFlip, playFanfare, playNoBuy, playSave, playTap } from '../utils/sound';
 import { useThaiVoiceInput } from '../utils/voiceInput';
 import { DeliciousnessSlider } from './DeliciousnessSlider';
 
@@ -38,13 +43,15 @@ export interface KioskSubmitPayload {
 }
 
 interface KioskModeProps {
+  mode?: 'staff' | 'guest';
   config: ProjectConfig;
   recentTasters: RecentTaster[];
   initialFlavor: string;
-  onSaveRecord: (payload: KioskSubmitPayload) => void;
+  onSaveRecord?: (payload: KioskSubmitPayload) => void;
   onCelebrateReveal?: () => void;
-  onExit: () => void;
+  onExit?: () => void;
   onToastError: (message: string) => void;
+  onToastSuccess?: (message: string) => void;
 }
 
 type KioskStep = 1 | 2 | 3 | 4 | 'thanks';
@@ -53,6 +60,7 @@ const HOLD_TO_EXIT_MS = 1000;
 const AUTO_RESET_MS = 2800;
 
 export function KioskMode({
+  mode = 'staff',
   config,
   recentTasters,
   initialFlavor,
@@ -60,7 +68,10 @@ export function KioskMode({
   onCelebrateReveal,
   onExit,
   onToastError,
+  onToastSuccess,
 }: KioskModeProps) {
+  const isGuest = mode === 'guest';
+
   const [step, setStep] = useState<KioskStep>(1);
   const [flavor, setFlavor] = useState<string>(initialFlavor || config.flavors[0] || '');
   const [gender, setGender] = useState<Gender | ''>('');
@@ -72,6 +83,11 @@ export function KioskMode({
   const [lastCustomerName, setLastCustomerName] = useState('');
   const [kioskRevealed, setKioskRevealed] = useState(false);
 
+  // Guest mode accumulated records & QR code
+  const [guestRecords, setGuestRecords] = useState<TasteRecord[]>([]);
+  const [responseQrUrl, setResponseQrUrl] = useState<string>('');
+  const [responseQrCodeText, setResponseQrCodeText] = useState<string>('');
+
   // Staff long-press exit progress (0..100)
   const [exitHoldPct, setExitHoldPct] = useState(0);
   const holdStartRef = useRef<number | null>(null);
@@ -81,6 +97,16 @@ export function KioskMode({
   const isBlind = Boolean(config.blindMode);
   const activePrice = getEffectiveFlavorPrice(config, flavor);
   const displayFlavor = isBlind ? getBlindSampleCode(config.flavors, flavor) : flavor;
+
+  const guestTastedSet = useMemo(
+    () => new Set(guestRecords.map((r) => r.flavor)),
+    [guestRecords]
+  );
+
+  const remainingGuestFlavors = useMemo(
+    () => config.flavors.filter((f) => !guestTastedSet.has(f)),
+    [config.flavors, guestTastedSet]
+  );
 
   const voice = useThaiVoiceInput({
     onFinalText: (spoken) => {
@@ -92,6 +118,22 @@ export function KioskMode({
     },
     onError: (msg) => onToastError(msg),
   });
+
+  // Generate response QR whenever guestRecords updates
+  useEffect(() => {
+    if (!isGuest || guestRecords.length === 0) return;
+    let active = true;
+    const encoded = encodeResponseQr(guestRecords);
+    setResponseQrCodeText(encoded);
+    generateQrDataUrl(encoded, 320)
+      .then((url) => {
+        if (active) setResponseQrUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isGuest, guestRecords]);
 
   // Lock background scrolling while Kiosk Mode is open
   useEffect(() => {
@@ -117,12 +159,28 @@ export function KioskMode({
     setDeliciousnessScore(0);
     setReason('');
     setKioskRevealed(false);
+    setGuestRecords([]);
+    setResponseQrUrl('');
+    setResponseQrCodeText('');
+    setFlavor(config.flavors[0] || '');
     setStep(1);
   };
 
-  // Auto-reset timer on Thank You screen (only when NOT in blind reveal mode so customer can flip card!)
+  const handleGuestTasteNextFlavor = () => {
+    const nextFlavor = remainingGuestFlavors[0];
+    if (!nextFlavor) return;
+    playTap();
+    setFlavor(nextFlavor);
+    setPreference('');
+    setDeliciousnessScore(0);
+    setReason('');
+    setKioskRevealed(false);
+    setStep(2);
+  };
+
+  // Auto-reset timer on Thank You screen (staff mode only, when NOT blind)
   useEffect(() => {
-    if (step !== 'thanks' || isBlind) return;
+    if (isGuest || step !== 'thanks' || isBlind) return;
     autoResetTimerRef.current = window.setTimeout(() => {
       resetForNextCustomer();
     }, AUTO_RESET_MS);
@@ -132,7 +190,7 @@ export function KioskMode({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, isBlind]);
+  }, [step, isBlind, isGuest]);
 
   // Hold-to-exit handlers for staff
   const startExitHold = () => {
@@ -146,7 +204,7 @@ export function KioskMode({
         holdStartRef.current = null;
         voice.stop();
         playTap();
-        onExit();
+        onExit?.();
         return;
       }
       holdRafRef.current = requestAnimationFrame(tick);
@@ -225,18 +283,65 @@ export function KioskMode({
     const cleanName = tasterName.trim();
     setLastCustomerName(cleanName);
     setKioskRevealed(false);
-    onSaveRecord({
-      flavor,
-      gender: gender || 'ช',
-      ageRange,
-      tasterName: cleanName,
-      preference,
-      deliciousnessScore,
-      decision,
-      reason: reason.trim(),
-    });
+
+    if (isGuest) {
+      const now = Date.now();
+      const rec: TasteRecord = {
+        id: generateId(),
+        flavor,
+        brand: config.brand,
+        originCountry: config.originCountry,
+        price: activePrice,
+        gender: gender || 'ช',
+        ageRange,
+        tasterName: cleanName,
+        preference,
+        deliciousnessScore,
+        decision,
+        reason: reason.trim(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      setGuestRecords((prev) => [...prev.filter((x) => x.flavor !== flavor), rec]);
+      onCelebrateReveal?.();
+    } else {
+      onSaveRecord?.({
+        flavor,
+        gender: gender || 'ช',
+        ageRange,
+        tasterName: cleanName,
+        preference,
+        deliciousnessScore,
+        decision,
+        reason: reason.trim(),
+      });
+    }
+
     window.setTimeout(() => playFanfare(), 160);
     setStep('thanks');
+  };
+
+  const handleCopyGuestCode = async () => {
+    if (!responseQrCodeText) return;
+    const shareText = `🍜 ผลชิมจาก ${lastCustomerName} (${guestRecords.length} รสชาติ)\n${responseQrCodeText}`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = shareText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      playSave();
+      onToastSuccess?.('คัดลอกรหัสคำตอบแล้ว! วางส่งให้พนักงานใน LINE ได้เลย');
+    } catch {
+      onToastError('ไม่สามารถคัดลอกรหัสได้');
+    }
   };
 
   const handleFlipKioskReveal = () => {
@@ -265,23 +370,30 @@ export function KioskMode({
             </span>
           </div>
 
-          <button
-            type="button"
-            className="kiosk-exit-hold-btn"
-            onPointerDown={startExitHold}
-            onPointerUp={cancelExitHold}
-            onPointerLeave={cancelExitHold}
-            onPointerCancel={cancelExitHold}
-            aria-label="กดค้าง 1 วินาทีเพื่อออกจากโหมดลูกค้า"
-          >
-            <span
-              className="kiosk-exit-hold-fill"
-              style={{ width: `${exitHoldPct}%` }}
-              aria-hidden="true"
-            />
-            <Lock size={12} />
-            <span>{exitHoldPct > 5 ? 'กำลังออก...' : 'กดค้างออก'}</span>
-          </button>
+          {isGuest ? (
+            <span className="guest-mode-pill">
+              <QrCode size={12} />
+              <span>ชิมชิม</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="kiosk-exit-hold-btn"
+              onPointerDown={startExitHold}
+              onPointerUp={cancelExitHold}
+              onPointerLeave={cancelExitHold}
+              onPointerCancel={cancelExitHold}
+              aria-label="กดค้าง 1 วินาทีเพื่อออกจากโหมดลูกค้า"
+            >
+              <span
+                className="kiosk-exit-hold-fill"
+                style={{ width: `${exitHoldPct}%` }}
+                aria-hidden="true"
+              />
+              <Lock size={12} />
+              <span>{exitHoldPct > 5 ? 'กำลังออก...' : 'กดค้างออก'}</span>
+            </button>
+          )}
         </header>
 
         {/* Step Progress Dots */}
@@ -305,7 +417,7 @@ export function KioskMode({
                 <h2 className="kiosk-question">สวัสดีครับ! ขอทราบข้อมูลผู้ชิมสั้นๆ 😊</h2>
               </div>
 
-              {recentTasters.length > 0 && (
+              {!isGuest && recentTasters.length > 0 && (
                 <div className="kiosk-field-group">
                   <span className="sub-label">เลือกชื่อที่เคยบันทึกไว้ (แตะครั้งเดียวเติมครบ)</span>
                   <div className="recent-chips-scroll">
@@ -346,19 +458,26 @@ export function KioskMode({
                   <div className="chips-grid">
                     {config.flavors.map((f) => {
                       const active = flavor === f;
+                      const tasted = isGuest && guestTastedSet.has(f);
                       const p = getEffectiveFlavorPrice(config, f);
                       const label = isBlind ? getBlindSampleCode(config.flavors, f) : f;
                       return (
                         <button
                           key={f}
                           type="button"
-                          className={`flavor-chip ${active ? 'selected' : ''}`}
+                          className={`flavor-chip ${active ? 'selected' : ''} ${
+                            tasted ? 'tasted' : ''
+                          }`}
                           onClick={() => {
                             playTap();
                             setFlavor(f);
                           }}
                         >
-                          {active && <Check size={14} strokeWidth={2.8} />}
+                          {active ? (
+                            <Check size={14} strokeWidth={2.8} />
+                          ) : tasted ? (
+                            <span className="tasted-dot" />
+                          ) : null}
                           <span>{label}</span>
                           {!isBlind && p && <span className="flavor-chip-price">{p}฿</span>}
                         </button>
@@ -664,66 +783,167 @@ export function KioskMode({
 
           {step === 'thanks' && (
             <div key="step-thanks" className="kiosk-thanks-view">
-              <div className="kiosk-thanks-badge">
-                <CheckCircle2 size={50} strokeWidth={2.2} />
-              </div>
-              <div className="kiosk-thanks-sparkles">
-                <Sparkles size={16} />
-                <span>บันทึกเรียบร้อยแล้ว</span>
-              </div>
-              <h2 className="kiosk-thanks-title">
-                ขอบคุณคุณ {lastCustomerName} ที่ร่วมชิมครับ! 🙏
-              </h2>
+              {isGuest ? (
+                <>
+                  <div className="kiosk-thanks-sparkles">
+                    <Sparkles size={15} />
+                    <span>
+                      พร้อมส่งผลชิม ({guestRecords.length} รสชาติ)
+                    </span>
+                  </div>
+                  <h2 className="kiosk-thanks-title" style={{ fontSize: 22 }}>
+                    ขอบคุณคุณ {lastCustomerName}! 🙏
+                  </h2>
+                  <p className="kiosk-thanks-sub" style={{ fontSize: 13 }}>
+                    ยื่น QR ด้านล่างให้พนักงานสแกนเพื่อบันทึกผลได้เลยครับ
+                  </p>
 
-              {isBlind ? (
-                <div style={{ width: '100%', maxWidth: 320, margin: '8px 0' }}>
-                  <button
-                    type="button"
-                    className={`flip-card kiosk-single-flip ${kioskRevealed ? 'flipped' : ''}`}
-                    onClick={handleFlipKioskReveal}
-                  >
-                    <div className="flip-card-inner">
-                      <div className="flip-face flip-front">
-                        <span className="flip-front-emoji">🙈</span>
-                        <span className="flip-front-code">{displayFlavor}</span>
-                        <span className="flip-front-tap">
-                          <Eye size={14} />
-                          แตะเพื่อพลิกเฉลย!
-                        </span>
-                      </div>
-                      <div className="flip-face flip-back">
-                        <span className="flip-back-code">{displayFlavor} ที่คุณชิมคือ</span>
-                        <span className="flip-back-flavor">{flavor}</span>
-                        <div className="flip-back-meta">
-                          {config.brand && <span>{config.brand}</span>}
-                          {activePrice && <span>{activePrice} บาท</span>}
-                        </div>
+                  {responseQrUrl && (
+                    <div className="qr-response-card">
+                      <img
+                        src={responseQrUrl}
+                        alt="QR คำตอบของคุณ"
+                        className="qr-code-img"
+                      />
+                      <div className="qr-response-caption">
+                        {guestRecords.map((r) => (isBlind ? getBlindSampleCode(config.flavors, r.flavor) : r.flavor)).join(' · ')}
                       </div>
                     </div>
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="kiosk-thanks-sub">
-                    ความคิดเห็นของคุณมีค่ามากสำหรับการพัฒนาสินค้าของเรา
-                  </p>
-                  <div className="kiosk-reset-track" aria-hidden="true">
-                    <div className="kiosk-reset-fill" />
+                  )}
+
+                  {isBlind && (
+                    <div style={{ width: '100%', maxWidth: 300 }}>
+                      <button
+                        type="button"
+                        className={`flip-card kiosk-single-flip ${kioskRevealed ? 'flipped' : ''}`}
+                        style={{ height: 142 }}
+                        onClick={handleFlipKioskReveal}
+                      >
+                        <div className="flip-card-inner">
+                          <div className="flip-face flip-front">
+                            <span className="flip-front-emoji">🙈</span>
+                            <span className="flip-front-code">{displayFlavor}</span>
+                            <span className="flip-front-tap">
+                              <Eye size={13} />
+                              แตะเพื่อพลิกเฉลย!
+                            </span>
+                          </div>
+                          <div className="flip-face flip-back">
+                            <span className="flip-back-code">{displayFlavor} คือ</span>
+                            <span className="flip-back-flavor">{flavor}</span>
+                            <div className="flip-back-meta">
+                              {config.brand && <span>{config.brand}</span>}
+                              {activePrice && <span>{activePrice} บาท</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="guest-thanks-actions">
+                    {remainingGuestFlavors.length > 0 && (
+                      <button
+                        type="button"
+                        className="save-btn ready-buy ripple-btn"
+                        style={{ minHeight: 48 }}
+                        onClick={handleGuestTasteNextFlavor}
+                      >
+                        <span>
+                          ชิมรสชาติถัดไป (เหลือ {remainingGuestFlavors.length} รส)
+                        </span>
+                        <ArrowRight size={18} />
+                      </button>
+                    )}
+
+                    <div className="modal-actions" style={{ width: '100%' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary ripple-btn"
+                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13 }}
+                        onClick={handleCopyGuestCode}
+                      >
+                        <Copy size={15} />
+                        <span>คัดลอกส่ง LINE</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary ripple-btn"
+                        style={{ fontSize: 13 }}
+                        onClick={() => {
+                          playTap();
+                          resetForNextCustomer();
+                        }}
+                      >
+                        เริ่มผู้ชิมใหม่
+                      </button>
+                    </div>
                   </div>
                 </>
-              )}
+              ) : (
+                <>
+                  <div className="kiosk-thanks-badge">
+                    <CheckCircle2 size={50} strokeWidth={2.2} />
+                  </div>
+                  <div className="kiosk-thanks-sparkles">
+                    <Sparkles size={16} />
+                    <span>บันทึกเรียบร้อยแล้ว</span>
+                  </div>
+                  <h2 className="kiosk-thanks-title">
+                    ขอบคุณคุณ {lastCustomerName} ที่ร่วมชิมครับ! 🙏
+                  </h2>
 
-              <button
-                type="button"
-                className="btn-primary kiosk-next-person-btn ripple-btn"
-                onClick={() => {
-                  playTap();
-                  resetForNextCustomer();
-                }}
-              >
-                <span>เริ่มผู้ชิมคนถัดไปเลย</span>
-                <ArrowRight size={18} />
-              </button>
+                  {isBlind ? (
+                    <div style={{ width: '100%', maxWidth: 320, margin: '8px 0' }}>
+                      <button
+                        type="button"
+                        className={`flip-card kiosk-single-flip ${kioskRevealed ? 'flipped' : ''}`}
+                        onClick={handleFlipKioskReveal}
+                      >
+                        <div className="flip-card-inner">
+                          <div className="flip-face flip-front">
+                            <span className="flip-front-emoji">🙈</span>
+                            <span className="flip-front-code">{displayFlavor}</span>
+                            <span className="flip-front-tap">
+                              <Eye size={14} />
+                              แตะเพื่อพลิกเฉลย!
+                            </span>
+                          </div>
+                          <div className="flip-face flip-back">
+                            <span className="flip-back-code">{displayFlavor} ที่คุณชิมคือ</span>
+                            <span className="flip-back-flavor">{flavor}</span>
+                            <div className="flip-back-meta">
+                              {config.brand && <span>{config.brand}</span>}
+                              {activePrice && <span>{activePrice} บาท</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="kiosk-thanks-sub">
+                        ความคิดเห็นของคุณมีค่ามากสำหรับการพัฒนาสินค้าของเรา
+                      </p>
+                      <div className="kiosk-reset-track" aria-hidden="true">
+                        <div className="kiosk-reset-fill" />
+                      </div>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn-primary kiosk-next-person-btn ripple-btn"
+                    onClick={() => {
+                      playTap();
+                      resetForNextCustomer();
+                    }}
+                  >
+                    <span>เริ่มผู้ชิมคนถัดไปเลย</span>
+                    <ArrowRight size={18} />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
