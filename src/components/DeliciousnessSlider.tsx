@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { playScoreTone, playTap } from '../utils/sound';
 
 interface DeliciousnessLevel {
@@ -6,15 +6,51 @@ interface DeliciousnessLevel {
   emoji: string;
   label: string;
   color: string;
+  glow: string;
   bg: string;
 }
 
 const LEVELS: DeliciousnessLevel[] = [
-  { score: 1, emoji: '😖', label: 'ไม่อร่อยเลย', color: '#dc2626', bg: 'rgba(220, 38, 38, 0.12)' },
-  { score: 2, emoji: '😕', label: 'เฉยๆ ยังไม่โดน', color: '#ea580c', bg: 'rgba(234, 88, 12, 0.12)' },
-  { score: 3, emoji: '🙂', label: 'พอใช้ได้', color: '#d97706', bg: 'rgba(217, 119, 6, 0.13)' },
-  { score: 4, emoji: '😋', label: 'อร่อยเลย!', color: '#059669', bg: 'rgba(5, 150, 105, 0.14)' },
-  { score: 5, emoji: '🤩', label: 'อร่อยมากกก!', color: '#16a34a', bg: 'rgba(22, 163, 74, 0.18)' },
+  {
+    score: 1,
+    emoji: '😖',
+    label: 'ไม่อร่อยเลย',
+    color: '#e11d48',
+    glow: 'rgba(225, 29, 72, 0.28)',
+    bg: 'rgba(244, 63, 94, 0.1)',
+  },
+  {
+    score: 2,
+    emoji: '😕',
+    label: 'เฉยๆ ยังไม่โดน',
+    color: '#ea580c',
+    glow: 'rgba(234, 88, 12, 0.26)',
+    bg: 'rgba(249, 115, 22, 0.11)',
+  },
+  {
+    score: 3,
+    emoji: '🙂',
+    label: 'พอใช้ได้',
+    color: '#d97706',
+    glow: 'rgba(217, 119, 6, 0.26)',
+    bg: 'rgba(245, 158, 11, 0.12)',
+  },
+  {
+    score: 4,
+    emoji: '😋',
+    label: 'อร่อยเลย!',
+    color: '#059669',
+    glow: 'rgba(5, 150, 105, 0.28)',
+    bg: 'rgba(16, 185, 129, 0.13)',
+  },
+  {
+    score: 5,
+    emoji: '🤩',
+    label: 'อร่อยมากกก!',
+    color: '#10b981',
+    glow: 'rgba(16, 185, 129, 0.34)',
+    bg: 'rgba(16, 185, 129, 0.18)',
+  },
 ];
 
 interface DeliciousnessSliderProps {
@@ -30,8 +66,15 @@ export function DeliciousnessSlider({
   size = 'compact',
   allowClear = true,
 }: DeliciousnessSliderProps) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const lastSpokenScoreRef = useRef<number>(value);
+  const [dragPct, setDragPct] = useState<number | null>(null);
+  const isDragging = dragPct !== null;
+
   const activeLevel = LEVELS.find((l) => l.score === value) ?? null;
-  const fillPct = value >= 1 ? ((value - 1) / 4) * 100 : 0;
+  const snappedPct = value >= 1 ? ((value - 1) / 4) * 100 : 0;
+  const thumbPct = dragPct !== null ? dragPct : value >= 1 ? snappedPct : 50;
+  const fillPct = dragPct !== null ? dragPct : snappedPct;
 
   const handleSelect = (score: number) => {
     if (allowClear && value === score) {
@@ -43,22 +86,72 @@ export function DeliciousnessSlider({
     onChange(score);
   };
 
+  const updateFromClientX = (clientX: number) => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const rect = rail.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const rawPct = ((clientX - rect.left) / rect.width) * 100;
+    const clampedPct = Math.max(0, Math.min(100, rawPct));
+    setDragPct(clampedPct);
+
+    const nearestScore = Math.max(1, Math.min(5, Math.round((clampedPct / 100) * 4) + 1));
+    if (nearestScore !== lastSpokenScoreRef.current) {
+      lastSpokenScoreRef.current = nearestScore;
+      playScoreTone(nearestScore);
+      onChange(nearestScore);
+    }
+  };
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    lastSpokenScoreRef.current = value;
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!isDragging) return;
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    if (!isDragging) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setDragPct(null);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = Math.min(5, (value || 0) + 1);
+      playScoreTone(next);
+      onChange(next);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = Math.max(1, (value || 2) - 1);
+      playScoreTone(next);
+      onChange(next);
+    }
+  };
+
   return (
     <div
       className={`taste-slider-box ${size === 'large' ? 'large' : ''} ${
         activeLevel ? 'has-value' : ''
-      }`}
+      } ${isDragging ? 'dragging' : ''}`}
       style={
         activeLevel
           ? ({
               '--slider-accent': activeLevel.color,
+              '--slider-glow': activeLevel.glow,
               '--slider-bg': activeLevel.bg,
-              '--slider-pct': `${fillPct}%`,
             } as CSSProperties)
           : ({
-              '--slider-accent': '#94a3b8',
+              '--slider-accent': '#f472b6',
+              '--slider-glow': 'rgba(244, 114, 182, 0.24)',
               '--slider-bg': 'transparent',
-              '--slider-pct': '0%',
             } as CSSProperties)
       }
     >
@@ -67,7 +160,7 @@ export function DeliciousnessSlider({
           <span key={value} className="taste-slider-emoji">
             {activeLevel ? activeLevel.emoji : '🍽️'}
           </span>
-          <div>
+          <div key={`lbl-${value}`} className="taste-slider-text">
             <div className="taste-slider-title">
               {activeLevel ? activeLevel.label : 'ระดับความอร่อย (1–5)'}
             </div>
@@ -90,24 +183,54 @@ export function DeliciousnessSlider({
         )}
       </div>
 
-      <div className="taste-range-wrap">
-        <input
-          type="range"
-          min={1}
-          max={5}
-          step={1}
-          value={value || 3}
-          onChange={(e) => {
-            const next = Number(e.target.value);
-            playScoreTone(next);
-            onChange(next);
-          }}
-          className={`taste-range-input ${value === 0 ? 'idle' : ''}`}
-          aria-label="ระดับความอร่อย 1 ถึง 5"
-        />
+      <div
+        className="taste-track-hit"
+        role="slider"
+        tabIndex={0}
+        aria-label="ระดับความอร่อย 1 ถึง 5"
+        aria-valuemin={1}
+        aria-valuemax={5}
+        aria-valuenow={value || undefined}
+        aria-valuetext={activeLevel ? `${value} คะแนน: ${activeLevel.label}` : 'ยังไม่ได้ให้คะแนน'}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onKeyDown={handleKeyDown}
+      >
+        <div ref={railRef} className="taste-track-rail">
+          <div
+            className={`taste-track-fill ${value === 0 && !isDragging ? 'idle' : ''}`}
+            style={{ width: `${fillPct}%` }}
+          />
+          {LEVELS.map((lvl, idx) => {
+            const dotPct = (idx / 4) * 100;
+            const passed = fillPct >= dotPct - 1 && (value > 0 || isDragging);
+            return (
+              <span
+                key={lvl.score}
+                className={`taste-track-dot ${passed ? 'passed' : ''}`}
+                style={{ left: `${dotPct}%` }}
+                aria-hidden="true"
+              />
+            );
+          })}
+          <div
+            className={`taste-track-thumb ${value === 0 && !isDragging ? 'idle' : ''}`}
+            style={{ left: `${thumbPct}%` }}
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       <div className="taste-steps-row">
+        <div
+          className={`taste-step-glider ${activeLevel ? 'visible' : ''}`}
+          style={{
+            transform: `translate3d(calc(${Math.max(0, value - 1)} * (100% + 6px)), 0, 0)`,
+          }}
+          aria-hidden="true"
+        />
         {LEVELS.map((lvl) => {
           const isCurrent = value === lvl.score;
           return (

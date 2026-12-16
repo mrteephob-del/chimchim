@@ -3679,18 +3679,19 @@ button {
   margin-top: 2px;
 }
 
-/* Interactive Deliciousness Slider (1-5 Emoji Morph) */
+/* Interactive Deliciousness Slider (Fluid Spring Track + Gliding Pill) */
 .taste-slider-box {
-  border-radius: 14px;
-  padding: 11px 12px;
+  border-radius: 18px;
+  padding: 12px 13px;
   background: var(--bg-subtle);
   border: 1.5px solid var(--border);
-  transition: background 0.25s ease, border-color 0.25s ease;
+  transition: background-color 0.42s ease, border-color 0.42s ease, box-shadow 0.42s ease;
 }
 
 .taste-slider-box.has-value {
   background: var(--slider-bg);
   border-color: var(--slider-accent);
+  box-shadow: 0 6px 20px var(--slider-glow);
 }
 
 .taste-slider-head {
@@ -3698,7 +3699,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .taste-slider-mood {
@@ -3708,20 +3709,26 @@ button {
 }
 
 .taste-slider-emoji {
-  font-size: 30px;
+  font-size: 32px;
   line-height: 1;
   display: inline-block;
-  animation: chipPop 0.3s var(--ease-spring);
+  transform-origin: center bottom;
+  animation: tasteEmojiMorph 0.44s var(--ease-spring) both;
 }
 
 .taste-slider-box.large .taste-slider-emoji {
   font-size: 40px;
 }
 
+.taste-slider-text {
+  animation: tasteLabelGlide 0.28s var(--ease-smooth) both;
+}
+
 .taste-slider-title {
   font-size: 14px;
   font-weight: 800;
   color: var(--text-primary);
+  transition: color 0.35s ease;
 }
 
 .taste-slider-box.has-value .taste-slider-title {
@@ -3734,74 +3741,141 @@ button {
   font-weight: 600;
 }
 
-.taste-range-wrap {
-  padding: 4px 2px 10px;
+.taste-track-hit {
+  position: relative;
+  height: 36px;
+  padding: 0 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  outline: none;
 }
 
-.taste-range-input {
-  -webkit-appearance: none;
-  appearance: none;
+.taste-track-hit:focus-visible .taste-track-thumb {
+  box-shadow: 0 0 0 6px var(--slider-glow), 0 4px 12px rgba(59, 35, 51, 0.2);
+}
+
+.taste-track-rail {
+  position: relative;
   width: 100%;
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--slider-accent) 0%,
-    var(--slider-accent) var(--slider-pct),
-    var(--border-strong) var(--slider-pct),
-    var(--border-strong) 100%
-  );
-  outline: none;
-  cursor: pointer;
-}
-
-.taste-range-input.idle {
   background: var(--border-strong);
+  transition: background-color 0.35s ease;
 }
 
-.taste-range-input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 26px;
-  height: 26px;
+.taste-track-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--slider-accent);
+  box-shadow: 0 2px 10px var(--slider-glow);
+  transition: width 0.42s var(--ease-smooth), background-color 0.38s ease, box-shadow 0.38s ease,
+    opacity 0.28s ease;
+  will-change: width;
+}
+
+.taste-track-fill.idle {
+  opacity: 0;
+}
+
+.taste-track-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: transform 0.3s var(--ease-spring), background-color 0.3s ease;
+}
+
+.taste-track-dot.passed {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.taste-track-thumb {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: #ffffff;
-  border: 3px solid var(--slider-accent);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
-  transition: transform 0.15s var(--ease-spring);
+  border: 3.5px solid var(--slider-accent);
+  box-shadow: 0 0 0 4px var(--slider-glow), 0 4px 12px rgba(59, 35, 51, 0.18);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 0.44s cubic-bezier(0.34, 1.36, 0.64, 1), border-color 0.35s ease,
+    box-shadow 0.35s ease, transform 0.22s var(--ease-spring);
+  will-change: left, transform;
 }
 
-.taste-range-input::-webkit-slider-thumb:active {
-  transform: scale(1.18);
+.taste-track-thumb.idle {
+  border-color: var(--pink-300);
+  box-shadow: 0 3px 10px rgba(236, 72, 153, 0.18);
 }
 
-.taste-range-input::-moz-range-thumb {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 3px solid var(--slider-accent);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+.taste-slider-box.dragging .taste-track-fill {
+  transition: background-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.taste-slider-box.dragging .taste-track-thumb {
+  transform: translate(-50%, -50%) scale(1.22);
+  box-shadow: 0 0 0 7px var(--slider-glow), 0 6px 16px rgba(59, 35, 51, 0.24);
+  transition: border-color 0.28s ease, box-shadow 0.25s ease, transform 0.18s var(--ease-spring);
 }
 
 .taste-steps-row {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
+.taste-step-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 24px) / 5);
+  height: 100%;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 2px solid var(--slider-accent);
+  box-shadow: 0 5px 14px var(--slider-glow);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 0.44s cubic-bezier(0.34, 1.32, 0.64, 1), opacity 0.26s ease,
+    border-color 0.36s ease, box-shadow 0.36s ease;
+  will-change: transform, opacity;
+}
+
+.taste-step-glider.visible {
+  opacity: 1;
+}
+
 .taste-step-pill {
-  min-height: 44px;
-  border-radius: 11px;
+  position: relative;
+  z-index: 2;
+  min-height: 48px;
+  border-radius: 13px;
   border: 1.5px solid var(--border);
-  background: var(--bg-card);
+  background: rgba(255, 255, 255, 0.72);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
   padding: 4px 2px;
-  transition: transform 0.15s var(--ease-spring), border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  transition: transform 0.22s var(--ease-spring), border-color 0.3s ease, background-color 0.3s ease;
 }
 
 .taste-step-pill:active {
@@ -3809,16 +3883,19 @@ button {
 }
 
 .taste-step-pill.active {
-  border-color: var(--slider-accent);
-  background: #ffffff;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
-  transform: translateY(-2px);
-  animation: chipPop 0.26s var(--ease-spring);
+  border-color: transparent;
+  background: transparent;
 }
 
 .taste-step-emoji {
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.1;
+  display: inline-block;
+  transition: transform 0.36s var(--ease-spring);
+}
+
+.taste-step-pill.active .taste-step-emoji {
+  transform: translateY(-2px) scale(1.24);
 }
 
 .taste-slider-box.large .taste-step-emoji {
@@ -3829,10 +3906,38 @@ button {
   font-size: 11px;
   font-weight: 800;
   color: var(--text-muted);
+  transition: color 0.3s ease, transform 0.3s var(--ease-spring);
 }
 
 .taste-step-pill.active .taste-step-num {
   color: var(--slider-accent);
+  transform: scale(1.08);
+}
+
+@keyframes tasteEmojiMorph {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.58) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.16) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes tasteLabelGlide {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Score Badges on Summary & Records */
@@ -3900,8 +4005,20 @@ button {
   color: #d1fae5;
 }
 
+:root[data-theme='dark'] .taste-step-pill {
+  background: rgba(34, 21, 38, 0.72);
+}
+
 :root[data-theme='dark'] .taste-step-pill.active {
-  background: #1e293b;
+  background: transparent;
+}
+
+:root[data-theme='dark'] .taste-step-glider {
+  background: #2e1d33;
+}
+
+:root[data-theme='dark'] .taste-track-thumb {
+  background: #291a2c;
 }
 
 :root[data-theme='dark'] .badge-score,
