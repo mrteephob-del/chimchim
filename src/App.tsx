@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { ConfettiCanvas } from './components/ConfettiCanvas';
-import { EntryForm, type EntryFormPayload } from './components/EntryForm';
+import {
+  EntryForm,
+  type EntryFormPayload,
+  type EntryStepId,
+  type EntryStepStatus,
+} from './components/EntryForm';
 import { Header } from './components/Header';
 import {
   AddFlavorModal,
@@ -72,7 +77,18 @@ export default function App() {
   const [records, setRecords] = useState<TasteRecord[]>(initial.records);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('entry');
-  const [formProgress, setFormProgress] = useState<number>(0);
+  const [stepStatus, setStepStatus] = useState<EntryStepStatus>({
+    percent: 0,
+    step1Done: false,
+    step2Done: false,
+    step3Done: false,
+    step4Done: false,
+    step5Done: false,
+  });
+  const [scrollRequest, setScrollRequest] = useState<{
+    step: EntryStepId;
+    seq: number;
+  } | null>(null);
   const [selectedFlavor, setSelectedFlavor] = useState<string>('');
 
   // Interactive delight states
@@ -447,30 +463,92 @@ export default function App() {
     }
   }, [records, summaryRows, config, showToast]);
 
+  const handleJumpToStep = useCallback((step: EntryStepId) => {
+    playTap();
+    setScrollRequest({ step, seq: Date.now() });
+  }, []);
+
   return (
     <div className="app-shell">
-      <Header
-        config={config}
-        recordCount={records.length}
-        darkMode={darkMode}
-        soundOn={soundOn}
-        onToggleDarkMode={handleToggleDarkMode}
-        onToggleSound={handleToggleSound}
-        onEditProject={() => {
-          playTap();
-          setShowProjectSettings(true);
-        }}
-        onExportExcel={handleExportExcel}
-      />
+      <div className="top-sticky-dock">
+        <Header
+          config={config}
+          recordCount={records.length}
+          darkMode={darkMode}
+          soundOn={soundOn}
+          onToggleDarkMode={handleToggleDarkMode}
+          onToggleSound={handleToggleSound}
+          onEditProject={() => {
+            playTap();
+            setShowProjectSettings(true);
+          }}
+          onExportExcel={handleExportExcel}
+        />
 
-      {activeTab === 'entry' && (
-        <div className="form-progress-track" aria-hidden="true">
-          <div
-            className={`form-progress-fill ${formProgress >= 100 ? 'complete' : ''}`}
-            style={{ width: `${formProgress}%` }}
-          />
-        </div>
-      )}
+        {activeTab === 'entry' && (
+          <>
+            <div className="form-progress-track" aria-hidden="true">
+              <div
+                className={`form-progress-fill ${stepStatus.percent >= 100 ? 'complete' : ''}`}
+                style={{ width: `${stepStatus.percent}%` }}
+              />
+            </div>
+
+            <div className="flow-stepper-dock">
+              <nav className="flow-stepper" aria-label="ลำดับการบันทึกผลชิม">
+                <button
+                  type="button"
+                  className={`flow-pill ${stepStatus.step1Done ? 'done' : 'current'}`}
+                  onClick={() => handleJumpToStep('person')}
+                >
+                  <span className="flow-pill-num">{stepStatus.step1Done ? '✓' : '1'}</span>
+                  <span>ชื่อ</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flow-pill ${
+                    stepStatus.step2Done ? 'done' : stepStatus.step1Done ? 'current' : ''
+                  }`}
+                  onClick={() => handleJumpToStep('flavor')}
+                >
+                  <span className="flow-pill-num">{stepStatus.step2Done ? '✓' : '2'}</span>
+                  <span>รสชาติ</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flow-pill ${stepStatus.step3Done ? 'done' : ''}`}
+                  onClick={() => handleJumpToStep('pref')}
+                >
+                  <span className="flow-pill-num">{stepStatus.step3Done ? '✓' : '3'}</span>
+                  <span>ชอบ</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flow-pill ${stepStatus.step4Done ? 'done' : ''}`}
+                  onClick={() => handleJumpToStep('reason')}
+                >
+                  <span className="flow-pill-num">{stepStatus.step4Done ? '✓' : '4'}</span>
+                  <span>เหตุผล</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flow-pill ${
+                    stepStatus.step5Done
+                      ? 'done'
+                      : stepStatus.step1Done && stepStatus.step2Done
+                        ? 'current'
+                        : ''
+                  }`}
+                  onClick={() => handleJumpToStep('decision')}
+                >
+                  <span className="flow-pill-num">{stepStatus.step5Done ? '✓' : '5'}</span>
+                  <span>ซื้อ</span>
+                </button>
+              </nav>
+            </div>
+          </>
+        )}
+      </div>
 
       <main className="app-main">
         {activeTab === 'entry' ? (
@@ -493,7 +571,8 @@ export default function App() {
             onConsumeSelectedSavedTaster={() => setPendingSelectedTaster(null)}
             onSubmit={handleAddRecord}
             onValidationError={(msg) => showToast(msg, 'error')}
-            onProgressChange={setFormProgress}
+            onStepStatusChange={setStepStatus}
+            scrollRequest={scrollRequest}
           />
         ) : (
           <SummaryTab

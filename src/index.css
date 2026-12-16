@@ -109,17 +109,22 @@ button {
   position: relative;
 }
 
-/* Header */
-.app-header {
+/* Unified Sticky Top Dock (Header + Progress Bar + 5-Step Bar) */
+.top-sticky-dock {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 249, 252, 0.88);
+  background: rgba(255, 249, 252, 0.92);
   backdrop-filter: blur(18px) saturate(1.6);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   border-bottom: 1.5px solid rgba(252, 225, 236, 0.92);
+  box-shadow: 0 6px 22px rgba(236, 72, 153, 0.07);
+}
+
+/* Header */
+.app-header {
+  position: relative;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 13px 10px;
-  box-shadow: 0 6px 22px rgba(236, 72, 153, 0.06);
 }
 
 .header-row {
@@ -304,12 +309,14 @@ button {
 
 /* Live entry completion progress rail */
 .form-progress-track {
-  position: sticky;
-  top: calc(64px + env(safe-area-inset-top, 0px));
-  z-index: 25;
+  position: relative;
   height: 4px;
   background: rgba(251, 207, 232, 0.5);
   overflow: hidden;
+}
+
+.flow-stepper-dock {
+  padding: 7px 12px 8px;
 }
 
 .form-progress-fill {
@@ -346,6 +353,7 @@ button {
   border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 15px 15px;
+  scroll-margin-top: calc(134px + env(safe-area-inset-top, 0px));
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s var(--ease-smooth);
   animation: cardRise 0.24s var(--ease-smooth) both;
@@ -2607,9 +2615,9 @@ button {
   color: var(--text-primary);
 }
 
-:root[data-theme='dark'] .app-header,
+:root[data-theme='dark'] .top-sticky-dock,
 :root[data-theme='dark'] .bottom-nav {
-  background: rgba(31, 19, 34, 0.88);
+  background: rgba(31, 19, 34, 0.92);
   border-color: rgba(99, 64, 107, 0.65);
 }
 

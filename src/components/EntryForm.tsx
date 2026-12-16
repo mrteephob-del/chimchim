@@ -40,6 +40,17 @@ export interface EntryFormPayload {
   autoAdvance: boolean;
 }
 
+export type EntryStepId = 'person' | 'flavor' | 'pref' | 'reason' | 'decision';
+
+export interface EntryStepStatus {
+  percent: number;
+  step1Done: boolean;
+  step2Done: boolean;
+  step3Done: boolean;
+  step4Done: boolean;
+  step5Done: boolean;
+}
+
 interface EntryFormProps {
   config: ProjectConfig;
   records: TasteRecord[];
@@ -53,7 +64,8 @@ interface EntryFormProps {
   onConsumeSelectedSavedTaster?: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
   onValidationError: (message: string) => void;
-  onProgressChange?: (percent: number) => void;
+  onStepStatusChange?: (status: EntryStepStatus) => void;
+  scrollRequest?: { step: EntryStepId; seq: number } | null;
 }
 
 const BURST_PARTICLES = [
@@ -82,7 +94,8 @@ export function EntryForm({
   onConsumeSelectedSavedTaster,
   onSubmit,
   onValidationError,
-  onProgressChange,
+  onStepStatusChange,
+  scrollRequest,
 }: EntryFormProps) {
   const [gender, setGender] = useState<Gender | ''>('');
   const [ageRange, setAgeRange] = useState<AgeRange>('');
@@ -133,13 +146,35 @@ export function EntryForm({
   }, [selectedSavedTaster, missingSection, onConsumeSelectedSavedTaster]);
 
   useEffect(() => {
-    if (!onProgressChange) return;
+    if (!onStepStatusChange) return;
     let filled = 0;
     if (step1Done) filled += 1;
     if (step2Done) filled += 1;
     if (step5Done) filled += 1;
-    onProgressChange(Math.round((filled / 3) * 100));
-  }, [step1Done, step2Done, step5Done, onProgressChange]);
+    onStepStatusChange({
+      percent: Math.round((filled / 3) * 100),
+      step1Done,
+      step2Done,
+      step3Done,
+      step4Done,
+      step5Done,
+    });
+  }, [step1Done, step2Done, step3Done, step4Done, step5Done, onStepStatusChange]);
+
+  useEffect(() => {
+    if (!scrollRequest) return;
+    const refMap: Record<EntryStepId, React.RefObject<HTMLElement | null>> = {
+      person: personRef,
+      flavor: flavorRef,
+      pref: prefRef,
+      reason: reasonRef,
+      decision: decisionRef,
+    };
+    refMap[scrollRequest.step]?.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, [scrollRequest]);
 
   const tastedFlavors = useMemo(
     () => getTastedFlavorsForTaster(records, tasterName),
@@ -244,11 +279,6 @@ export function EntryForm({
     }
   };
 
-  const scrollToStep = (ref: React.RefObject<HTMLElement | null>) => {
-    playTap();
-    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   return (
     <form
       className="tab-panel"
@@ -257,50 +287,6 @@ export function EntryForm({
         handleSave();
       }}
     >
-      {/* 5-Step Flow Overview Pills (Tap to jump) */}
-      <nav className="flow-stepper" aria-label="ลำดับการบันทึกผลชิม">
-        <button
-          type="button"
-          className={`flow-pill ${step1Done ? 'done' : 'current'}`}
-          onClick={() => scrollToStep(personRef)}
-        >
-          <span className="flow-pill-num">{step1Done ? '✓' : '1'}</span>
-          <span>ชื่อ</span>
-        </button>
-        <button
-          type="button"
-          className={`flow-pill ${step2Done ? 'done' : step1Done ? 'current' : ''}`}
-          onClick={() => scrollToStep(flavorRef)}
-        >
-          <span className="flow-pill-num">{step2Done ? '✓' : '2'}</span>
-          <span>รสชาติ</span>
-        </button>
-        <button
-          type="button"
-          className={`flow-pill ${step3Done ? 'done' : ''}`}
-          onClick={() => scrollToStep(prefRef)}
-        >
-          <span className="flow-pill-num">{step3Done ? '✓' : '3'}</span>
-          <span>ชอบ</span>
-        </button>
-        <button
-          type="button"
-          className={`flow-pill ${step4Done ? 'done' : ''}`}
-          onClick={() => scrollToStep(reasonRef)}
-        >
-          <span className="flow-pill-num">{step4Done ? '✓' : '4'}</span>
-          <span>เหตุผล</span>
-        </button>
-        <button
-          type="button"
-          className={`flow-pill ${step5Done ? 'done' : step1Done && step2Done ? 'current' : ''}`}
-          onClick={() => scrollToStep(decisionRef)}
-        >
-          <span className="flow-pill-num">{step5Done ? '✓' : '5'}</span>
-          <span>ซื้อ</span>
-        </button>
-      </nav>
-
       {/* 1. เลือกชื่อผู้ชิม */}
       <section
         ref={personRef}
