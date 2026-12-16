@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
   Meh,
@@ -110,6 +112,7 @@ export function EntryForm({
   const [ageRange, setAgeRange] = useState<AgeRange>('');
   const [tasterName, setTasterName] = useState('');
   const [pinTaster, setPinTaster] = useState(false);
+  const [showManualTaster, setShowManualTaster] = useState(false);
   const [preference, setPreference] = useState<Preference>('');
   const [deliciousnessScore, setDeliciousnessScore] = useState<number>(0);
   const [decision, setDecision] = useState<PurchaseDecision | ''>('');
@@ -222,13 +225,8 @@ export function EntryForm({
       triggerError('flavor', 'กรุณาเลือกรสชาติที่ชิม');
       return;
     }
-    if (!gender) {
-      triggerError('person', 'กรุณาเลือกเพศ (ช / ญ)');
-      return;
-    }
-    const trimmedName = tasterName.trim();
-    if (!trimmedName) {
-      triggerError('person', 'กรุณากรอกชื่อผู้ชิม');
+    if (!gender || !tasterName.trim()) {
+      triggerError('person', 'กรุณาเลือกชื่อผู้ชิม หรือกด "+ เพิ่มชื่อ"');
       return;
     }
     if (!decision) {
@@ -239,6 +237,7 @@ export function EntryForm({
     setMissingSection(null);
     setBurstKey(Date.now());
 
+    const trimmedName = tasterName.trim();
     onSubmit({
       flavor: selectedFlavor,
       gender,
@@ -440,7 +439,7 @@ export function EntryForm({
           </button>
         </div>
 
-        <div className="recent-tasters-block">
+        <div className={`recent-tasters-block ${showManualTaster ? '' : 'compact'}`}>
           <div className="recent-chips-scroll">
             {recentTasters.map((taster) => {
               const isSelected =
@@ -473,92 +472,108 @@ export function EntryForm({
               onClick={() => {
                 playTap();
                 onOpenAddTaster({
-                  name: tasterName.trim(),
-                  gender,
-                  ageRange,
+                  name: showManualTaster ? tasterName.trim() : '',
+                  gender: showManualTaster ? gender : '',
+                  ageRange: showManualTaster ? ageRange : '',
                 });
               }}
             >
               <Plus size={14} />
               <span>เพิ่มชื่อ</span>
             </button>
+            <button
+              type="button"
+              className={`recent-chip manual-toggle ${showManualTaster ? 'expanded' : ''}`}
+              onClick={() => {
+                playTap();
+                setShowManualTaster((prev) => !prev);
+              }}
+              aria-expanded={showManualTaster}
+            >
+              <span>{showManualTaster ? 'ซ่อนช่องกรอก' : 'กรอกเอง'}</span>
+              {showManualTaster ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
           </div>
         </div>
 
-        <div className="taster-inline-row">
-          <div className="gender-inline-group">
-            <button
-              type="button"
-              className={`gender-pill-btn ${gender === 'ช' ? 'selected-male' : ''}`}
-              onClick={() => {
-                playTap();
-                setGender('ช');
-                if (missingSection === 'person') setMissingSection(null);
-              }}
-              aria-label="ชาย"
-            >
-              ช
-            </button>
-            <button
-              type="button"
-              className={`gender-pill-btn ${gender === 'ญ' ? 'selected-female' : ''}`}
-              onClick={() => {
-                playTap();
-                setGender('ญ');
-                if (missingSection === 'person') setMissingSection(null);
-              }}
-              aria-label="หญิง"
-            >
-              ญ
-            </button>
-          </div>
-
-          <div className="input-wrap">
-            <input
-              type="text"
-              className="text-input"
-              placeholder="ชื่อผู้ชิม..."
-              value={tasterName}
-              onChange={(e) => {
-                setTasterName(e.target.value);
-                if (missingSection === 'person') setMissingSection(null);
-              }}
-              autoComplete="off"
-            />
-            {tasterName && (
-              <button
-                type="button"
-                className="input-clear-btn"
-                onClick={() => setTasterName('')}
-                aria-label="ล้างชื่อผู้ชิม"
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <span className="sub-label">ช่วงอายุ (ปี)</span>
-          <div className="age-grid">
-            {AGE_RANGES.map((range) => {
-              const active = ageRange === range;
-              return (
+        {showManualTaster && (
+          <div className="taster-manual-fields">
+            <div className="taster-inline-row">
+              <div className="gender-inline-group">
                 <button
-                  key={range}
                   type="button"
-                  className={`age-btn ${active ? 'selected' : ''}`}
+                  className={`gender-pill-btn ${gender === 'ช' ? 'selected-male' : ''}`}
                   onClick={() => {
                     playTap();
-                    setAgeRange(active ? '' : range);
+                    setGender('ช');
+                    if (missingSection === 'person') setMissingSection(null);
                   }}
+                  aria-label="ชาย"
                 >
-                  {range}
+                  ช
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  className={`gender-pill-btn ${gender === 'ญ' ? 'selected-female' : ''}`}
+                  onClick={() => {
+                    playTap();
+                    setGender('ญ');
+                    if (missingSection === 'person') setMissingSection(null);
+                  }}
+                  aria-label="หญิง"
+                >
+                  ญ
+                </button>
+              </div>
+
+              <div className="input-wrap">
+                <input
+                  type="text"
+                  className="text-input"
+                  placeholder="ชื่อผู้ชิม..."
+                  value={tasterName}
+                  onChange={(e) => {
+                    setTasterName(e.target.value);
+                    if (missingSection === 'person') setMissingSection(null);
+                  }}
+                  autoComplete="off"
+                />
+                {tasterName && (
+                  <button
+                    type="button"
+                    className="input-clear-btn"
+                    onClick={() => setTasterName('')}
+                    aria-label="ล้างชื่อผู้ชิม"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <span className="sub-label">ช่วงอายุ (ปี)</span>
+              <div className="age-grid">
+                {AGE_RANGES.map((range) => {
+                  const active = ageRange === range;
+                  return (
+                    <button
+                      key={range}
+                      type="button"
+                      className={`age-btn ${active ? 'selected' : ''}`}
+                      onClick={() => {
+                        playTap();
+                        setAgeRange(active ? '' : range);
+                      }}
+                    >
+                      {range}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* 2. ความชอบ & ระดับความอร่อย */}
