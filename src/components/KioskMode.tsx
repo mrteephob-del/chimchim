@@ -186,11 +186,11 @@ export function KioskMode({
     setStep(2);
   };
 
-  const handleChoosePreference = (pref: 'ชอบ' | 'ไม่ชอบ') => {
+  const handleChoosePreference = (pref: 'ชอบ' | 'เฉยๆ' | 'ไม่ชอบ') => {
     playTap();
     setPreference((prev) => (prev === pref ? '' : pref));
     if (deliciousnessScore === 0) {
-      setDeliciousnessScore(pref === 'ชอบ' ? 4 : 2);
+      setDeliciousnessScore(pref === 'ชอบ' ? 4 : pref === 'เฉยๆ' ? 3 : 2);
     }
   };
 
@@ -455,7 +455,7 @@ export function KioskMode({
                 </h2>
               </div>
 
-              <div className="kiosk-big-emoji-grid compact-height">
+              <div className="kiosk-big-emoji-grid compact-height three-cols">
                 <button
                   type="button"
                   className={`kiosk-emoji-card like ripple-btn ${
@@ -469,13 +469,24 @@ export function KioskMode({
 
                 <button
                   type="button"
+                  className={`kiosk-emoji-card neutral ripple-btn ${
+                    preference === 'เฉยๆ' ? 'selected' : ''
+                  }`}
+                  onClick={() => handleChoosePreference('เฉยๆ')}
+                >
+                  <span className="kiosk-big-emoji small">😐</span>
+                  <span className="kiosk-emoji-label">เฉยๆ</span>
+                </button>
+
+                <button
+                  type="button"
                   className={`kiosk-emoji-card dislike ripple-btn ${
                     preference === 'ไม่ชอบ' ? 'selected' : ''
                   }`}
                   onClick={() => handleChoosePreference('ไม่ชอบ')}
                 >
                   <span className="kiosk-big-emoji small">😅</span>
-                  <span className="kiosk-emoji-label">ยังไม่ค่อยโดน</span>
+                  <span className="kiosk-emoji-label">ไม่ชอบ</span>
                 </button>
               </div>
 

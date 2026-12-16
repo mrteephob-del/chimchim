@@ -43,7 +43,9 @@ export function shouldIncludePreferenceColumn(
 ): boolean {
   if (config.includePreferenceInExcel === 'always') return true;
   if (config.includePreferenceInExcel === 'never') return false;
-  return records.some((r) => r.preference === 'ชอบ' || r.preference === 'ไม่ชอบ');
+  return records.some(
+    (r) => r.preference === 'ชอบ' || r.preference === 'เฉยๆ' || r.preference === 'ไม่ชอบ'
+  );
 }
 
 export function shouldIncludeDeliciousnessColumn(records: TasteRecord[]): boolean {

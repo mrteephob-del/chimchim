@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   Eye,
+  Meh,
   Plus,
   ShoppingBag,
   Sparkles,
@@ -936,15 +937,23 @@ export function EditRecordModal({
                   className={`pref-btn ${preference === 'ชอบ' ? 'selected-like' : ''}`}
                   onClick={() => setPreference((p) => (p === 'ชอบ' ? '' : 'ชอบ'))}
                 >
-                  <ThumbsUp size={16} />
+                  <ThumbsUp size={15} />
                   <span>ชอบ</span>
+                </button>
+                <button
+                  type="button"
+                  className={`pref-btn ${preference === 'เฉยๆ' ? 'selected-neutral' : ''}`}
+                  onClick={() => setPreference((p) => (p === 'เฉยๆ' ? '' : 'เฉยๆ'))}
+                >
+                  <Meh size={15} />
+                  <span>เฉยๆ</span>
                 </button>
                 <button
                   type="button"
                   className={`pref-btn ${preference === 'ไม่ชอบ' ? 'selected-dislike' : ''}`}
                   onClick={() => setPreference((p) => (p === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'))}
                 >
-                  <ThumbsDown size={16} />
+                  <ThumbsDown size={15} />
                   <span>ไม่ชอบ</span>
                 </button>
               </div>

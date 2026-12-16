@@ -1,6 +1,6 @@
 export type Gender = 'ช' | 'ญ';
 export type PurchaseDecision = 'ซื้อ' | 'ไม่ซื้อ';
-export type Preference = 'ชอบ' | 'ไม่ชอบ' | '';
+export type Preference = 'ชอบ' | 'เฉยๆ' | 'ไม่ชอบ' | '';
 export type AgeRange = '20-29' | '30-39' | '40-49' | '50-59' | '60+' | '';
 
 export const AGE_RANGES: Exclude<AgeRange, ''>[] = [

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Meh,
   Mic,
   MicOff,
   Pin,
@@ -550,8 +551,19 @@ export function EntryForm({
               setPreference((prev) => (prev === 'ชอบ' ? '' : 'ชอบ'));
             }}
           >
-            <ThumbsUp size={18} />
+            <ThumbsUp size={17} />
             <span>ชอบ</span>
+          </button>
+          <button
+            type="button"
+            className={`pref-btn ${preference === 'เฉยๆ' ? 'selected-neutral' : ''}`}
+            onClick={() => {
+              playTap();
+              setPreference((prev) => (prev === 'เฉยๆ' ? '' : 'เฉยๆ'));
+            }}
+          >
+            <Meh size={17} />
+            <span>เฉยๆ</span>
           </button>
           <button
             type="button"
@@ -561,7 +573,7 @@ export function EntryForm({
               setPreference((prev) => (prev === 'ไม่ชอบ' ? '' : 'ไม่ชอบ'));
             }}
           >
-            <ThumbsDown size={18} />
+            <ThumbsDown size={17} />
             <span>ไม่ชอบ</span>
           </button>
         </div>

@@ -105,7 +105,11 @@ export function SwipeableRecordCard({
             {record.preference && (
               <span
                 className={`badge-pref ${
-                  record.preference === 'ไม่ชอบ' ? 'dislike' : ''
+                  record.preference === 'ไม่ชอบ'
+                    ? 'dislike'
+                    : record.preference === 'เฉยๆ'
+                      ? 'neutral'
+                      : ''
                 }`}
               >
                 {record.preference}
