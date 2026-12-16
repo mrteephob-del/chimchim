@@ -358,9 +358,6 @@ export function EntryForm({
                     {taster.gender}
                   </span>
                   <span>{taster.name}</span>
-                  {taster.ageRange && (
-                    <span style={{ opacity: 0.78, fontSize: 12 }}>{taster.ageRange}</span>
-                  )}
                 </button>
               );
             })}
