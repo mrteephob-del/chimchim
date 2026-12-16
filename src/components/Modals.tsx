@@ -22,6 +22,7 @@ import {
   type Preference,
   type ProjectConfig,
   type PurchaseDecision,
+  type SavedTaster,
   type TasteRecord,
 } from '../types';
 import { playCardFlip, playFanfare } from '../utils/sound';
@@ -269,6 +270,109 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
   );
 }
 
+/* ---------- Add Taster Profile Modal (+ เพิ่มชื่อ) ---------- */
+interface AddTasterModalProps {
+  initialName?: string;
+  initialGender?: Gender | '';
+  initialAgeRange?: AgeRange;
+  onConfirm: (taster: SavedTaster) => void;
+  onClose: () => void;
+}
+
+export function AddTasterModal({
+  initialName = '',
+  initialGender = '',
+  initialAgeRange = '',
+  onConfirm,
+  onClose,
+}: AddTasterModalProps) {
+  const [name, setName] = useState(initialName);
+  const [gender, setGender] = useState<Gender | ''>(initialGender);
+  const [ageRange, setAgeRange] = useState<AgeRange>(initialAgeRange);
+
+  const canSubmit = Boolean(name.trim() && gender);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed || !gender) return;
+    onConfirm({
+      name: trimmed,
+      gender,
+      ageRange,
+    });
+  };
+
+  return (
+    <BottomSheetModal title="เพิ่มรายชื่อผู้ชิม" onClose={onClose}>
+      {(requestClose) => (
+        <form className="modal-form" onSubmit={handleSubmit}>
+          <div className="modal-body">
+            <div className="form-field">
+              <label className="form-field-label">ชื่อผู้ชิม</label>
+              <input
+                type="text"
+                className="text-input"
+                placeholder="เช่น พี่โม, จิน, ต้น..."
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-field-label">เพศ</label>
+              <div className="gender-row" style={{ marginBottom: 0 }}>
+                <button
+                  type="button"
+                  className={`gender-btn ${gender === 'ช' ? 'selected-male' : ''}`}
+                  onClick={() => setGender('ช')}
+                >
+                  ช (ชาย)
+                </button>
+                <button
+                  type="button"
+                  className={`gender-btn ${gender === 'ญ' ? 'selected-female' : ''}`}
+                  onClick={() => setGender('ญ')}
+                >
+                  ญ (หญิง)
+                </button>
+              </div>
+            </div>
+
+            <div className="form-field">
+              <label className="form-field-label">ช่วงอายุ (ปี)</label>
+              <div className="age-grid">
+                {AGE_RANGES.map((range) => (
+                  <button
+                    key={range}
+                    type="button"
+                    className={`age-btn ${ageRange === range ? 'selected' : ''}`}
+                    onClick={() => setAgeRange(ageRange === range ? '' : range)}
+                  >
+                    {range}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <div className="modal-actions">
+              <button type="button" className="btn-secondary" onClick={requestClose}>
+                ยกเลิก
+              </button>
+              <button type="submit" className="btn-primary" disabled={!canSubmit}>
+                เพิ่มชื่อผู้ชิม
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </BottomSheetModal>
+  );
+}
+
 /* ---------- Project Settings Modal ---------- */
 interface ProjectSettingsModalProps {
   config: ProjectConfig;
@@ -294,6 +398,9 @@ export function ProjectSettingsModal({
   const [countries, setCountries] = useState<string[]>(config.countries);
   const [newCountry, setNewCountry] = useState('');
   const [quickTags, setQuickTags] = useState<string[]>(config.quickTags);
+  const [savedTasters, setSavedTasters] = useState<SavedTaster[]>(
+    () => [...(config.savedTasters ?? [])]
+  );
   const [includePref, setIncludePref] = useState<ProjectConfig['includePreferenceInExcel']>(
     config.includePreferenceInExcel
   );
@@ -362,6 +469,7 @@ export function ProjectSettingsModal({
       flavorPrices: prunedPrices,
       countries: countries.length > 0 ? countries : config.countries,
       quickTags,
+      savedTasters,
       includePreferenceInExcel: includePref,
     });
   };
@@ -603,6 +711,36 @@ export function ProjectSettingsModal({
                 ))}
               </div>
             </div>
+
+            {savedTasters.length > 0 && (
+              <div className="form-field">
+                <label className="form-field-label">รายชื่อผู้ชิมที่บันทึกไว้</label>
+                <div className="manage-list">
+                  {savedTasters.map((st) => (
+                    <span key={st.name.toLowerCase()} className="manage-chip">
+                      <span>
+                        {st.gender} {st.name}
+                        {st.ageRange ? ` (${st.ageRange})` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="manage-chip-del"
+                        onClick={() =>
+                          setSavedTasters(
+                            savedTasters.filter(
+                              (x) => x.name.toLowerCase() !== st.name.toLowerCase()
+                            )
+                          )
+                        }
+                        aria-label={`ลบชื่อผู้ชิม ${st.name}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="modal-footer">

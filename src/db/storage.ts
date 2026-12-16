@@ -4,6 +4,7 @@ import {
   type FlavorSummaryRow,
   type ProjectConfig,
   type RecentTaster,
+  type SavedTaster,
   type TasteRecord,
 } from '../types';
 
@@ -321,24 +322,55 @@ export async function saveConfig(config: ProjectConfig): Promise<void> {
   }
 }
 
-export function getRecentTasters(records: TasteRecord[], limit = 10): RecentTaster[] {
+export function getRecentTasters(
+  records: TasteRecord[],
+  limit = 16,
+  savedTasters: SavedTaster[] = []
+): RecentTaster[] {
   const map = new Map<string, RecentTaster>();
+
+  // Saved tasters first (always available even before any taste records or after clearing records)
+  for (const st of savedTasters) {
+    const normalized = st.name.trim();
+    if (!normalized) continue;
+    const key = normalized.toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
+        name: normalized,
+        gender: st.gender,
+        ageRange: st.ageRange ?? '',
+        lastUsedAt: 0,
+      });
+    }
+  }
+
+  // Merge recent tasters from records (ordered by latest timestamp)
   const sorted = [...records].sort((a, b) => b.createdAt - a.createdAt);
   for (const rec of sorted) {
     const normalized = rec.tasterName.trim();
     if (!normalized) continue;
     const key = normalized.toLowerCase();
-    if (!map.has(key)) {
+    const existing = map.get(key);
+    if (!existing) {
       map.set(key, {
         name: normalized,
         gender: rec.gender,
         ageRange: rec.ageRange ?? '',
         lastUsedAt: rec.createdAt,
       });
+    } else if (rec.createdAt > existing.lastUsedAt) {
+      map.set(key, {
+        name: existing.name,
+        gender: rec.gender,
+        ageRange: rec.ageRange || existing.ageRange,
+        lastUsedAt: rec.createdAt,
+      });
     }
-    if (map.size >= limit) break;
   }
-  return Array.from(map.values());
+
+  return Array.from(map.values())
+    .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
+    .slice(0, limit);
 }
 
 export function computeFlavorSummary(

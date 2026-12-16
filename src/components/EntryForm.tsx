@@ -28,6 +28,7 @@ import {
   type ProjectConfig,
   type PurchaseDecision,
   type RecentTaster,
+  type SavedTaster,
   type TasteRecord,
 } from '../types';
 import { playBuy, playNoBuy, playTap } from '../utils/sound';
@@ -57,7 +58,10 @@ interface EntryFormProps {
   onOpenProjectSettings: () => void;
   onOpenKioskMode: () => void;
   onOpenAddFlavor: () => void;
+  onOpenAddTaster: (draft: { name: string; gender: Gender | ''; ageRange: AgeRange }) => void;
   onOpenAddQuickTag: () => void;
+  selectedSavedTaster?: SavedTaster | null;
+  onConsumeSelectedSavedTaster?: () => void;
   onSubmit: (payload: EntryFormPayload) => void;
   onValidationError: (message: string) => void;
   onProgressChange?: (percent: number) => void;
@@ -87,7 +91,10 @@ export function EntryForm({
   onOpenProjectSettings,
   onOpenKioskMode,
   onOpenAddFlavor,
+  onOpenAddTaster,
   onOpenAddQuickTag,
+  selectedSavedTaster,
+  onConsumeSelectedSavedTaster,
   onSubmit,
   onValidationError,
   onProgressChange,
@@ -131,6 +138,17 @@ export function EntryForm({
   const step2Done = Boolean(preference || deliciousnessScore > 0);
   const step3Done = Boolean(reason.trim());
   const step4Done = Boolean(decision);
+
+  useEffect(() => {
+    if (!selectedSavedTaster) return;
+    setTasterName(selectedSavedTaster.name);
+    setGender(selectedSavedTaster.gender);
+    if (selectedSavedTaster.ageRange) {
+      setAgeRange(selectedSavedTaster.ageRange);
+    }
+    if (missingSection === 'person') setMissingSection(null);
+    onConsumeSelectedSavedTaster?.();
+  }, [selectedSavedTaster, missingSection, onConsumeSelectedSavedTaster]);
 
   useEffect(() => {
     if (!onProgressChange) return;
@@ -390,37 +408,50 @@ export function EntryForm({
           </button>
         </div>
 
-        {recentTasters.length > 0 && (
-          <div className="recent-tasters-block">
-            <div className="recent-chips-scroll">
-              {recentTasters.map((taster) => {
-                const isSelected =
-                  tasterName.trim().toLowerCase() === taster.name.toLowerCase() &&
-                  gender === taster.gender;
-                return (
-                  <button
-                    key={`${taster.name}_${taster.gender}`}
-                    type="button"
-                    className={`recent-chip ${isSelected ? 'active' : ''}`}
-                    onClick={() => handleSelectRecent(taster)}
+        <div className="recent-tasters-block">
+          <div className="recent-chips-scroll">
+            {recentTasters.map((taster) => {
+              const isSelected =
+                tasterName.trim().toLowerCase() === taster.name.toLowerCase() &&
+                gender === taster.gender;
+              return (
+                <button
+                  key={`${taster.name}_${taster.gender}`}
+                  type="button"
+                  className={`recent-chip ${isSelected ? 'active' : ''}`}
+                  onClick={() => handleSelectRecent(taster)}
+                >
+                  <span
+                    className={`recent-gender-pill ${
+                      taster.gender === 'ช' ? 'male' : 'female'
+                    }`}
                   >
-                    <span
-                      className={`recent-gender-pill ${
-                        taster.gender === 'ช' ? 'male' : 'female'
-                      }`}
-                    >
-                      {taster.gender}
-                    </span>
-                    <span>{taster.name}</span>
-                    {taster.ageRange && (
-                      <span style={{ opacity: 0.72, fontSize: 11 }}>{taster.ageRange}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    {taster.gender}
+                  </span>
+                  <span>{taster.name}</span>
+                  {taster.ageRange && (
+                    <span style={{ opacity: 0.72, fontSize: 11 }}>{taster.ageRange}</span>
+                  )}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="recent-chip add-taster"
+              onClick={() => {
+                playTap();
+                onOpenAddTaster({
+                  name: tasterName.trim(),
+                  gender,
+                  ageRange,
+                });
+              }}
+            >
+              <Plus size={14} />
+              <span>เพิ่มชื่อ</span>
+            </button>
           </div>
-        )}
+        </div>
 
         <div className="taster-inline-row">
           <div className="gender-inline-group">

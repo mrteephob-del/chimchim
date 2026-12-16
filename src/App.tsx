@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { KioskMode, type KioskSubmitPayload } from './components/KioskMode';
 import {
   AddFlavorModal,
+  AddTasterModal,
   AddTextModal,
   BlindRevealModal,
   ConfirmClearModal,
@@ -31,7 +32,10 @@ import {
 } from './db/storage';
 import {
   getEffectiveFlavorPrice,
+  type AgeRange,
+  type Gender,
   type ProjectConfig,
+  type SavedTaster,
   type TasteRecord,
 } from './types';
 import { exportTasteTestExcel } from './utils/excelExport';
@@ -86,6 +90,12 @@ export default function App() {
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
   const [showAddFlavor, setShowAddFlavor] = useState(false);
+  const [addTasterDraft, setAddTasterDraft] = useState<{
+    name: string;
+    gender: Gender | '';
+    ageRange: AgeRange;
+  } | null>(null);
+  const [pendingSelectedTaster, setPendingSelectedTaster] = useState<SavedTaster | null>(null);
   const [showAddQuickTag, setShowAddQuickTag] = useState(false);
   const [editingRecord, setEditingRecord] = useState<TasteRecord | null>(null);
   const [showConfirmClear, setShowConfirmClear] = useState(false);
@@ -148,7 +158,10 @@ export default function App() {
     };
   }, []);
 
-  const recentTasters = useMemo(() => getRecentTasters(records, 12), [records]);
+  const recentTasters = useMemo(
+    () => getRecentTasters(records, 20, config.savedTasters ?? []),
+    [records, config.savedTasters]
+  );
   const summaryRows = useMemo(
     () => computeFlavorSummary(records, config.flavors),
     [records, config.flavors]
@@ -384,6 +397,22 @@ export default function App() {
     [config, persistConfig, showToast]
   );
 
+  const handleAddSavedTaster = useCallback(
+    async (taster: SavedTaster) => {
+      playSave();
+      const existing = config.savedTasters ?? [];
+      const filtered = existing.filter(
+        (x) => x.name.trim().toLowerCase() !== taster.name.trim().toLowerCase()
+      );
+      const nextSavedTasters = [taster, ...filtered];
+      await persistConfig({ ...config, savedTasters: nextSavedTasters });
+      setPendingSelectedTaster(taster);
+      setAddTasterDraft(null);
+      showToast(`เพิ่มชื่อ "${taster.name}" แล้ว`, 'success');
+    },
+    [config, persistConfig, showToast]
+  );
+
   const handleAddQuickTag = useCallback(
     async (tag: string) => {
       playSave();
@@ -517,10 +546,13 @@ export default function App() {
               playTap();
               setShowAddFlavor(true);
             }}
+            onOpenAddTaster={(draft) => setAddTasterDraft(draft)}
             onOpenAddQuickTag={() => {
               playTap();
               setShowAddQuickTag(true);
             }}
+            selectedSavedTaster={pendingSelectedTaster}
+            onConsumeSelectedSavedTaster={() => setPendingSelectedTaster(null)}
             onSubmit={handleAddRecord}
             onValidationError={(msg) => showToast(msg, 'error')}
             onProgressChange={setFormProgress}
@@ -568,6 +600,16 @@ export default function App() {
         <AddFlavorModal
           onConfirm={handleAddFlavor}
           onClose={() => setShowAddFlavor(false)}
+        />
+      )}
+
+      {addTasterDraft && (
+        <AddTasterModal
+          initialName={addTasterDraft.name}
+          initialGender={addTasterDraft.gender}
+          initialAgeRange={addTasterDraft.ageRange}
+          onConfirm={handleAddSavedTaster}
+          onClose={() => setAddTasterDraft(null)}
         />
       )}
 

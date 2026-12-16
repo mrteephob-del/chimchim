@@ -28,6 +28,12 @@ export interface TasteRecord {
   updatedAt: number;
 }
 
+export interface SavedTaster {
+  name: string;
+  gender: Gender;
+  ageRange: AgeRange;
+}
+
 export interface ProjectConfig {
   projectName: string;
   testDate: string; // YYYY-MM-DD
@@ -38,6 +44,7 @@ export interface ProjectConfig {
   flavorPrices: Record<string, string>; // optional per-flavor price override
   countries: string[];
   quickTags: string[];
+  savedTasters: SavedTaster[];
   showPreferenceField: boolean;
   blindMode: boolean;
   includePreferenceInExcel: 'auto' | 'always' | 'never';
@@ -139,6 +146,7 @@ export function createDefaultConfig(): ProjectConfig {
     flavorPrices: {},
     countries: [...DEFAULT_COUNTRIES],
     quickTags: [...DEFAULT_QUICK_TAGS],
+    savedTasters: [],
     showPreferenceField: true,
     blindMode: false,
     includePreferenceInExcel: 'auto',
