@@ -46,12 +46,22 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [viewportBox, setViewportBox] = useState<{ top: number; height: number } | null>(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return null;
+    return {
+      top: window.visualViewport.offsetTop,
+      height: window.visualViewport.height,
+    };
+  });
   const startYRef = useRef(0);
   const closingRef = useRef(false);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setIsDragging(false);
     setDragY(0);
     setIsOpen(false);
@@ -75,10 +85,29 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
 
+    // Keep bottom sheet cleanly lifted above iOS/Android virtual keyboard
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      if (!vv) return;
+      setViewportBox({
+        top: vv.offsetTop,
+        height: vv.height,
+      });
+    };
+    if (vv) {
+      syncViewport();
+      vv.addEventListener('resize', syncViewport);
+      vv.addEventListener('scroll', syncViewport);
+    }
+
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       window.removeEventListener('keydown', handleKeyDown);
+      if (vv) {
+        vv.removeEventListener('resize', syncViewport);
+        vv.removeEventListener('scroll', syncViewport);
+      }
       document.body.style.overflow = prevOverflow;
     };
   }, [requestClose]);
@@ -107,6 +136,14 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     }
   };
 
+  const backdropStyle = viewportBox
+    ? {
+        top: `${viewportBox.top}px`,
+        height: `${viewportBox.height}px`,
+        bottom: 'auto',
+      }
+    : undefined;
+
   const sheetStyle =
     isDragging || dragY > 0
       ? { transform: `translate3d(0, ${dragY}px, 0)` }
@@ -115,6 +152,7 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
   return (
     <div
       className={`modal-backdrop ${isOpen ? 'open' : ''}`}
+      style={backdropStyle}
       onClick={requestClose}
     >
       <div
@@ -187,7 +225,8 @@ export function AddTextModal({
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                autoFocus
+                autoComplete="off"
+                autoCorrect="off"
               />
             </div>
           </div>
@@ -237,7 +276,8 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
                 placeholder="เช่น รสหม่าล่า, รสจาจังมยอน..."
                 value={flavor}
                 onChange={(e) => setFlavor(e.target.value)}
-                autoFocus
+                autoComplete="off"
+                autoCorrect="off"
               />
             </div>
             <div className="form-field">
@@ -317,7 +357,8 @@ export function AddTasterModal({
                 placeholder="เช่น พี่โม, จิน, ต้น..."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                autoFocus
+                autoComplete="off"
+                autoCorrect="off"
               />
             </div>
 

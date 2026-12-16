@@ -1924,7 +1924,7 @@ button:active {
 .modal-sheet {
   width: 100%;
   max-width: 540px;
-  max-height: 92dvh;
+  max-height: calc(100% - 14px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
