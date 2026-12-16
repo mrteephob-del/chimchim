@@ -117,6 +117,8 @@ export function EntryForm({
 
   const flavorRef = useRef<HTMLElement>(null);
   const personRef = useRef<HTMLElement>(null);
+  const prefRef = useRef<HTMLElement>(null);
+  const reasonRef = useRef<HTMLElement>(null);
   const decisionRef = useRef<HTMLElement>(null);
 
   const isBlind = Boolean(config.blindMode);
@@ -140,9 +142,10 @@ export function EntryForm({
   });
 
   const step1Done = Boolean(gender && tasterName.trim());
-  const step2Done = Boolean(preference || deliciousnessScore > 0);
-  const step3Done = Boolean(reason.trim());
-  const step4Done = Boolean(decision);
+  const step2Done = Boolean(selectedFlavor);
+  const step3Done = Boolean(preference || deliciousnessScore > 0);
+  const step4Done = Boolean(reason.trim());
+  const step5Done = Boolean(decision);
 
   useEffect(() => {
     if (!selectedSavedTaster) return;
@@ -158,11 +161,11 @@ export function EntryForm({
   useEffect(() => {
     if (!onProgressChange) return;
     let filled = 0;
-    if (selectedFlavor) filled += 1;
     if (step1Done) filled += 1;
-    if (step4Done) filled += 1;
+    if (step2Done) filled += 1;
+    if (step5Done) filled += 1;
     onProgressChange(Math.round((filled / 3) * 100));
-  }, [selectedFlavor, step1Done, step4Done, onProgressChange]);
+  }, [step1Done, step2Done, step5Done, onProgressChange]);
 
   const tastedFlavors = useMemo(
     () => getTastedFlavorsForTaster(records, tasterName),
@@ -216,12 +219,12 @@ export function EntryForm({
   };
 
   const handleSave = () => {
-    if (!selectedFlavor) {
-      triggerError('flavor', 'กรุณาเลือกรสชาติที่ชิม');
-      return;
-    }
     if (!gender || !tasterName.trim()) {
       triggerError('person', 'กรุณาเลือกชื่อผู้ชิม หรือกด "+ เพิ่มชื่อ"');
+      return;
+    }
+    if (!selectedFlavor) {
+      triggerError('flavor', 'กรุณาเลือกรสชาติที่ชิม');
       return;
     }
     if (!decision) {
@@ -255,6 +258,11 @@ export function EntryForm({
     }
   };
 
+  const scrollToStep = (ref: React.RefObject<HTMLElement | null>) => {
+    playTap();
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
     <form
       className="tab-panel"
@@ -263,14 +271,9 @@ export function EntryForm({
         handleSave();
       }}
     >
-      {/* Active Brand & Multi-Flavor Bar */}
-      <section
-        ref={flavorRef}
-        className={`section-card sample-strip-card ${isBlind ? 'blind-active-card' : ''} ${
-          missingSection === 'flavor' ? 'error-ring' : ''
-        }`}
-      >
-        <div className="sample-strip-top">
+      {/* Compact Session Tools & QR Bar */}
+      <section className={`section-card toolbar-strip-card ${isBlind ? 'blind-active-card' : ''}`}>
+        <div className="sample-strip-top compact-top">
           <div className="product-bar-summary">
             {isBlind ? (
               <span className="blind-status-pill">🙈 โหมดปิดตา</span>
@@ -283,11 +286,6 @@ export function EntryForm({
               </>
             ) : (
               <span className="product-summary-empty">ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
-            )}
-            {tasterName.trim() && tastedInConfiguredCount > 0 && (
-              <span key={tastedInConfiguredCount} className="taster-progress-pill">
-                ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length}
-              </span>
             )}
           </div>
           <div className="sample-strip-actions">
@@ -341,47 +339,6 @@ export function EntryForm({
           </div>
         </div>
 
-        <div className="chips-grid">
-          {config.flavors.map((flavor) => {
-            const active = selectedFlavor === flavor;
-            const tasted = tastedFlavors.has(flavor);
-            const flavorPrice = getEffectiveFlavorPrice(config, flavor);
-            const displayLabel = isBlind
-              ? getBlindSampleCode(config.flavors, flavor)
-              : flavor;
-            return (
-              <button
-                key={flavor}
-                type="button"
-                className={`flavor-chip ${active ? 'selected' : ''} ${tasted ? 'tasted' : ''}`}
-                onClick={() => {
-                  playTap();
-                  onSelectFlavor(flavor);
-                  if (missingSection === 'flavor') setMissingSection(null);
-                }}
-              >
-                {active ? (
-                  <Check size={14} strokeWidth={2.8} />
-                ) : tasted ? (
-                  <span className="tasted-dot" title="ผู้ชิมคนนี้ชิมรสนี้แล้ว" />
-                ) : null}
-                <span>{displayLabel}</span>
-                {!isBlind && flavorPrice && (
-                  <span className="flavor-chip-price">{flavorPrice}฿</span>
-                )}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className="add-chip-btn"
-            onClick={onOpenAddFlavor}
-          >
-            <Plus size={14} />
-            <span>{config.flavors.length === 0 ? 'เพิ่มรสชาติแรก' : 'เพิ่มรส'}</span>
-          </button>
-        </div>
-
         <div className="qr-quick-bar">
           <button
             type="button"
@@ -408,7 +365,51 @@ export function EntryForm({
         </div>
       </section>
 
-      {/* 1. ผู้ชิม */}
+      {/* 5-Step Flow Overview Pills (Tap to jump) */}
+      <nav className="flow-stepper" aria-label="ลำดับการบันทึกผลชิม">
+        <button
+          type="button"
+          className={`flow-pill ${step1Done ? 'done' : 'current'}`}
+          onClick={() => scrollToStep(personRef)}
+        >
+          <span className="flow-pill-num">{step1Done ? '✓' : '1'}</span>
+          <span>ชื่อ</span>
+        </button>
+        <button
+          type="button"
+          className={`flow-pill ${step2Done ? 'done' : step1Done ? 'current' : ''}`}
+          onClick={() => scrollToStep(flavorRef)}
+        >
+          <span className="flow-pill-num">{step2Done ? '✓' : '2'}</span>
+          <span>รสชาติ</span>
+        </button>
+        <button
+          type="button"
+          className={`flow-pill ${step3Done ? 'done' : ''}`}
+          onClick={() => scrollToStep(prefRef)}
+        >
+          <span className="flow-pill-num">{step3Done ? '✓' : '3'}</span>
+          <span>ชอบ</span>
+        </button>
+        <button
+          type="button"
+          className={`flow-pill ${step4Done ? 'done' : ''}`}
+          onClick={() => scrollToStep(reasonRef)}
+        >
+          <span className="flow-pill-num">{step4Done ? '✓' : '4'}</span>
+          <span>เหตุผล</span>
+        </button>
+        <button
+          type="button"
+          className={`flow-pill ${step5Done ? 'done' : step1Done && step2Done ? 'current' : ''}`}
+          onClick={() => scrollToStep(decisionRef)}
+        >
+          <span className="flow-pill-num">{step5Done ? '✓' : '5'}</span>
+          <span>ซื้อ</span>
+        </button>
+      </nav>
+
+      {/* 1. เลือกชื่อผู้ชิม */}
       <section
         ref={personRef}
         className={`section-card ${missingSection === 'person' ? 'error-ring' : ''}`}
@@ -418,7 +419,7 @@ export function EntryForm({
             <span className={`step-num ${step1Done ? 'done' : ''}`}>
               {step1Done ? <Check size={13} strokeWidth={3} /> : '1'}
             </span>
-            <span className="section-label">ผู้ชิม</span>
+            <span className="section-label">เลือกชื่อผู้ชิม</span>
           </div>
           <button
             type="button"
@@ -480,14 +481,84 @@ export function EntryForm({
         </div>
       </section>
 
-      {/* 2. ความชอบ & ระดับความอร่อย */}
-      <section className="section-card">
+      {/* 2. เลือกรสชาติ */}
+      <section
+        ref={flavorRef}
+        className={`section-card ${isBlind ? 'blind-active-card' : ''} ${
+          missingSection === 'flavor' ? 'error-ring' : ''
+        }`}
+      >
         <div className="section-header">
           <div className="section-title-group">
             <span className={`step-num ${step2Done ? 'done' : ''}`}>
               {step2Done ? <Check size={13} strokeWidth={3} /> : '2'}
             </span>
-            <span className="section-label">ความชอบ &amp; ความอร่อย</span>
+            <span className="section-label">
+              {isBlind ? 'เลือกตัวอย่างที่ชิม' : 'เลือกรสชาติ'}
+            </span>
+          </div>
+          {tasterName.trim() && tastedInConfiguredCount > 0 ? (
+            <span key={tastedInConfiguredCount} className="taster-progress-pill">
+              ชิมแล้ว {tastedInConfiguredCount}/{config.flavors.length}
+            </span>
+          ) : (
+            !isBlind &&
+            activeFlavorPrice && (
+              <span className="product-summary-pill price">{activeFlavorPrice} บาท</span>
+            )
+          )}
+        </div>
+
+        <div className="chips-grid">
+          {config.flavors.map((flavor) => {
+            const active = selectedFlavor === flavor;
+            const tasted = tastedFlavors.has(flavor);
+            const flavorPrice = getEffectiveFlavorPrice(config, flavor);
+            const displayLabel = isBlind
+              ? getBlindSampleCode(config.flavors, flavor)
+              : flavor;
+            return (
+              <button
+                key={flavor}
+                type="button"
+                className={`flavor-chip ${active ? 'selected' : ''} ${tasted ? 'tasted' : ''}`}
+                onClick={() => {
+                  playTap();
+                  onSelectFlavor(flavor);
+                  if (missingSection === 'flavor') setMissingSection(null);
+                }}
+              >
+                {active ? (
+                  <Check size={15} strokeWidth={2.8} />
+                ) : tasted ? (
+                  <span className="tasted-dot" title="ผู้ชิมคนนี้ชิมรสนี้แล้ว" />
+                ) : null}
+                <span>{displayLabel}</span>
+                {!isBlind && flavorPrice && (
+                  <span className="flavor-chip-price">{flavorPrice}฿</span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="add-chip-btn"
+            onClick={onOpenAddFlavor}
+          >
+            <Plus size={16} />
+            <span>{config.flavors.length === 0 ? 'เพิ่มรสชาติแรก' : 'เพิ่มรส'}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 3. ชอบหรือไม่ชอบ & ความอร่อย */}
+      <section ref={prefRef} className="section-card">
+        <div className="section-header">
+          <div className="section-title-group">
+            <span className={`step-num ${step3Done ? 'done' : ''}`}>
+              {step3Done ? <Check size={13} strokeWidth={3} /> : '3'}
+            </span>
+            <span className="section-label">ชอบหรือไม่ชอบ</span>
           </div>
           <span className="section-sub">แตะซ้ำเพื่อยกเลิก</span>
         </div>
@@ -534,12 +605,12 @@ export function EntryForm({
         />
       </section>
 
-      {/* 3. เหตุผล */}
-      <section className="section-card">
+      {/* 4. เหตุผล */}
+      <section ref={reasonRef} className="section-card">
         <div className="section-header">
           <div className="section-title-group">
-            <span className={`step-num ${step3Done ? 'done' : ''}`}>
-              {step3Done ? <Check size={13} strokeWidth={3} /> : '3'}
+            <span className={`step-num ${step4Done ? 'done' : ''}`}>
+              {step4Done ? <Check size={13} strokeWidth={3} /> : '4'}
             </span>
             <span className="section-label">เหตุผล</span>
           </div>
@@ -616,22 +687,27 @@ export function EntryForm({
         />
       </section>
 
-      {/* 4. การตัดสินใจซื้อ */}
+      {/* 5. การตัดสินใจซื้อ */}
       <section
         ref={decisionRef}
-        className={`section-card ${missingSection === 'decision' ? 'error-ring' : ''}`}
+        className={`section-card decision-final-card ${missingSection === 'decision' ? 'error-ring' : ''}`}
       >
         <div className="section-header">
           <div className="section-title-group">
-            <span className={`step-num ${step4Done ? 'done' : ''}`}>
-              {step4Done ? <Check size={13} strokeWidth={3} /> : '4'}
+            <span className={`step-num ${step5Done ? 'done' : ''}`}>
+              {step5Done ? <Check size={13} strokeWidth={3} /> : '5'}
             </span>
             <span className="section-label">การตัดสินใจซื้อ</span>
           </div>
-          {(activeDisplayFlavor || (!isBlind && activeFlavorPrice)) && (
+          {(tasterName.trim() || activeDisplayFlavor || (!isBlind && activeFlavorPrice)) && (
             <span className="section-sub">
-              {activeDisplayFlavor}
-              {!isBlind && activeFlavorPrice ? ` · ${activeFlavorPrice} บาท` : ''}
+              {[
+                tasterName.trim(),
+                activeDisplayFlavor,
+                !isBlind && activeFlavorPrice ? `${activeFlavorPrice}฿` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </div>

@@ -227,16 +227,16 @@ export function KioskMode({
   };
 
   const handleStep1Next = () => {
-    if (!flavor) {
-      onToastError('กรุณาเลือกรสชาติที่ชิม');
-      return;
-    }
     if (!gender) {
       onToastError('กรุณาเลือกเพศ (ช / ญ)');
       return;
     }
     if (!tasterName.trim()) {
       onToastError('กรุณาพิมพ์ชื่อเล่นของคุณ');
+      return;
+    }
+    if (!flavor) {
+      onToastError('กรุณาเลือกรสชาติที่ชิม');
       return;
     }
     playTap();
@@ -486,43 +486,6 @@ export function KioskMode({
                 </div>
               )}
 
-              {config.flavors.length > 1 && (
-                <div className="kiosk-field-group">
-                  <span className="sub-label">
-                    {isBlind ? '🙈 ตัวอย่างที่คุณกำลังชิม' : '🍜 รสชาติที่คุณกำลังชิม'}
-                  </span>
-                  <div className="chips-grid">
-                    {config.flavors.map((f) => {
-                      const active = flavor === f;
-                      const tasted = isGuest && guestTastedSet.has(f);
-                      const p = getEffectiveFlavorPrice(config, f);
-                      const label = isBlind ? getBlindSampleCode(config.flavors, f) : f;
-                      return (
-                        <button
-                          key={f}
-                          type="button"
-                          className={`flavor-chip ${active ? 'selected' : ''} ${
-                            tasted ? 'tasted' : ''
-                          }`}
-                          onClick={() => {
-                            playTap();
-                            setFlavor(f);
-                          }}
-                        >
-                          {active ? (
-                            <Check size={14} strokeWidth={2.8} />
-                          ) : tasted ? (
-                            <span className="tasted-dot" />
-                          ) : null}
-                          <span>{label}</span>
-                          {!isBlind && p && <span className="flavor-chip-price">{p}฿</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
               <div className="kiosk-field-group">
                 <span className="sub-label">🧸 เพศ</span>
                 <div className="kiosk-gender-grid">
@@ -587,6 +550,43 @@ export function KioskMode({
                   }}
                 />
               </div>
+
+              {config.flavors.length > 1 && (
+                <div className="kiosk-field-group">
+                  <span className="sub-label">
+                    {isBlind ? '🙈 ตัวอย่างที่คุณกำลังชิม' : '🍜 รสชาติที่คุณกำลังชิม'}
+                  </span>
+                  <div className="chips-grid">
+                    {config.flavors.map((f) => {
+                      const active = flavor === f;
+                      const tasted = isGuest && guestTastedSet.has(f);
+                      const p = getEffectiveFlavorPrice(config, f);
+                      const label = isBlind ? getBlindSampleCode(config.flavors, f) : f;
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          className={`flavor-chip ${active ? 'selected' : ''} ${
+                            tasted ? 'tasted' : ''
+                          }`}
+                          onClick={() => {
+                            playTap();
+                            setFlavor(f);
+                          }}
+                        >
+                          {active ? (
+                            <Check size={14} strokeWidth={2.8} />
+                          ) : tasted ? (
+                            <span className="tasted-dot" />
+                          ) : null}
+                          <span>{label}</span>
+                          {!isBlind && p && <span className="flavor-chip-price">{p}฿</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="kiosk-nav-footer single">
                 <button
