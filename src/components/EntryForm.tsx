@@ -73,16 +73,16 @@ interface EntryFormProps {
 }
 
 const BURST_PARTICLES = [
-  { bx: '-90px', by: '-44px', color: '#16a34a', size: 8 },
-  { bx: '-62px', by: '-68px', color: '#10b981', size: 7 },
-  { bx: '-24px', by: '-76px', color: '#f59e0b', size: 6 },
-  { bx: '24px', by: '-74px', color: '#22c55e', size: 8 },
-  { bx: '64px', by: '-64px', color: '#06b6d4', size: 7 },
-  { bx: '92px', by: '-40px', color: '#16a34a', size: 8 },
-  { bx: '-82px', by: '18px', color: '#34d399', size: 6 },
-  { bx: '84px', by: '16px', color: '#fbbf24', size: 6 },
-  { bx: '-42px', by: '-52px', color: '#4ade80', size: 5 },
-  { bx: '44px', by: '-50px', color: '#2dd4bf', size: 5 },
+  { bx: '-90px', by: '-44px', color: '#ff85b3', size: 8 },
+  { bx: '-62px', by: '-68px', color: '#34d399', size: 7 },
+  { bx: '-24px', by: '-76px', color: '#fbbf24', size: 6 },
+  { bx: '24px', by: '-74px', color: '#f472b6', size: 8 },
+  { bx: '64px', by: '-64px', color: '#a78bfa', size: 7 },
+  { bx: '92px', by: '-40px', color: '#fb7185', size: 8 },
+  { bx: '-82px', by: '18px', color: '#60a5fa', size: 6 },
+  { bx: '84px', by: '16px', color: '#fcd34d', size: 6 },
+  { bx: '-42px', by: '-52px', color: '#f9a8d4', size: 5 },
+  { bx: '44px', by: '-50px', color: '#6ee7b7', size: 5 },
 ];
 
 export function EntryForm({

@@ -18,7 +18,7 @@ interface Piece {
   maxLife: number;
 }
 
-const COLORS = ['#16a34a', '#22c55e', '#f59e0b', '#3b82f6', '#ec4899', '#14b8a6', '#facc15'];
+const COLORS = ['#ff85b3', '#f472b6', '#fb7185', '#34d399', '#fbbf24', '#c084fc', '#60a5fa'];
 
 export function ConfettiCanvas({ triggerKey }: ConfettiCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

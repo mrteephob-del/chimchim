@@ -443,9 +443,14 @@ export function KioskMode({
         <div className="kiosk-body">
           {step === 1 && (
             <div key="step-1" className="kiosk-step-view">
-              <div className="kiosk-hero-heading">
-                <div className="kiosk-step-kicker">ขั้นตอน 1 / 4</div>
-                <h2 className="kiosk-question">สวัสดีครับ! ขอทราบข้อมูลผู้ชิมสั้นๆ 😊</h2>
+              <div className="kiosk-hero-heading with-mascot">
+                <div className="kiosk-mascot-wrap" aria-hidden="true">
+                  <img src="./logo.png" alt="" className="kiosk-mascot-img" />
+                </div>
+                <div>
+                  <div className="kiosk-step-kicker">✨ ขั้นตอน 1 / 4</div>
+                  <h2 className="kiosk-question">สวัสดีครับ! ขอทราบข้อมูลผู้ชิมสั้นๆ 😊</h2>
+                </div>
               </div>
 
               {!isGuest && recentTasters.length > 0 && (
@@ -484,7 +489,7 @@ export function KioskMode({
               {config.flavors.length > 1 && (
                 <div className="kiosk-field-group">
                   <span className="sub-label">
-                    {isBlind ? 'ตัวอย่างที่คุณกำลังชิม' : 'รสชาติที่คุณกำลังชิม'}
+                    {isBlind ? '🙈 ตัวอย่างที่คุณกำลังชิม' : '🍜 รสชาติที่คุณกำลังชิม'}
                   </span>
                   <div className="chips-grid">
                     {config.flavors.map((f) => {
@@ -519,7 +524,7 @@ export function KioskMode({
               )}
 
               <div className="kiosk-field-group">
-                <span className="sub-label">เพศ</span>
+                <span className="sub-label">🧸 เพศ</span>
                 <div className="kiosk-gender-grid">
                   <button
                     type="button"
@@ -547,7 +552,7 @@ export function KioskMode({
               </div>
 
               <div className="kiosk-field-group">
-                <span className="sub-label">ช่วงอายุ (ปี)</span>
+                <span className="sub-label">🎂 ช่วงอายุ (ปี)</span>
                 <div className="age-grid">
                   {AGE_RANGES.map((range) => (
                     <button
@@ -567,7 +572,7 @@ export function KioskMode({
               </div>
 
               <div className="kiosk-field-group">
-                <span className="sub-label">ชื่อเล่นของคุณ</span>
+                <span className="sub-label">✏️ ชื่อเล่นของคุณ</span>
                 <input
                   type="text"
                   className="text-input kiosk-name-input"
@@ -601,11 +606,11 @@ export function KioskMode({
               <div className="kiosk-hero-heading center">
                 <div className="kiosk-step-kicker">
                   {isMultiFlavorGuest
-                    ? `รสที่ ${currentFlavorIndex + 1} / ${config.flavors.length} · ขั้นตอน 2 / 4`
-                    : 'ขั้นตอน 2 / 4'}
+                    ? `🍜 รสที่ ${currentFlavorIndex + 1} / ${config.flavors.length} · ขั้นตอน 2 / 4`
+                    : '✨ ขั้นตอน 2 / 4'}
                 </div>
                 <h2 className="kiosk-question">
-                  ชิม &ldquo;{displayFlavor}&rdquo; แล้วอร่อยแค่ไหนครับ?
+                  ชิม &ldquo;{displayFlavor}&rdquo; แล้วอร่อยแค่ไหนครับ? 😋
                 </h2>
               </div>
 
@@ -693,8 +698,8 @@ export function KioskMode({
           {step === 3 && (
             <div key="step-3" className="kiosk-step-view">
               <div className="kiosk-hero-heading">
-                <div className="kiosk-step-kicker">ขั้นตอน 3 / 4</div>
-                <h2 className="kiosk-question">บอกเหตุผลสั้นๆ ได้เลยครับ 💬</h2>
+                <div className="kiosk-step-kicker">💬 ขั้นตอน 3 / 4</div>
+                <h2 className="kiosk-question">บอกเหตุผลสั้นๆ ได้เลยครับ ✨</h2>
                 <p className="kiosk-sub">แตะเลือกคำด้านล่าง หรือกดไมค์พูดได้เลย (เลือกได้หลายข้อ)</p>
               </div>
 
@@ -782,11 +787,11 @@ export function KioskMode({
           {step === 4 && (
             <div key="step-4" className="kiosk-step-view centered">
               <div className="kiosk-hero-heading center">
-                <div className="kiosk-step-kicker">ขั้นตอนสุดท้าย 4 / 4</div>
+                <div className="kiosk-step-kicker">🛍️ ขั้นตอนสุดท้าย 4 / 4</div>
                 <h2 className="kiosk-question">
                   {!isBlind && activePrice
-                    ? `ถ้าวางขายราคา ${activePrice} บาท คุณจะซื้อไหมครับ?`
-                    : `คุณสนใจซื้อ "${displayFlavor}" ไหมครับ?`}
+                    ? `ถ้าวางขายราคา ${activePrice} บาท คุณจะซื้อไหมครับ? 💖`
+                    : `คุณสนใจซื้อ "${displayFlavor}" ไหมครับ? 💖`}
                 </h2>
               </div>
 
@@ -830,6 +835,9 @@ export function KioskMode({
             <div key="step-thanks" className="kiosk-thanks-view">
               {isGuest ? (
                 <>
+                  <div className="kiosk-mascot-wrap large" aria-hidden="true">
+                    <img src="./logo.png" alt="" className="kiosk-mascot-img" />
+                  </div>
                   <div className="kiosk-thanks-sparkles">
                     <Sparkles size={15} />
                     <span>
@@ -837,7 +845,7 @@ export function KioskMode({
                     </span>
                   </div>
                   <h2 className="kiosk-thanks-title" style={{ fontSize: 22 }}>
-                    ขอบคุณคุณ {lastCustomerName}! 🙏
+                    ขอบคุณคุณ {lastCustomerName}! 🥰
                   </h2>
                   <p className="kiosk-thanks-sub" style={{ fontSize: 13 }}>
                     ยื่น QR ด้านล่างให้พนักงานสแกนเพื่อบันทึกผลได้เลยครับ
