@@ -107,7 +107,7 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     };
   }, [requestClose]);
 
-  const backdropStyle = viewportBox
+  const stageStyle = viewportBox
     ? {
         top: `${viewportBox.top}px`,
         height: `${viewportBox.height}px`,
@@ -116,31 +116,41 @@ function BottomSheetModal({ title, onClose, children }: BottomSheetModalProps) {
     : undefined;
 
   return (
-    <div
-      className={`modal-backdrop ${isOpen ? 'open' : ''}`}
-      style={backdropStyle}
-      onClick={requestClose}
-    >
+    <>
       <div
-        className={`modal-sheet ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
+        className={`modal-backdrop ${isOpen ? 'open' : ''}`}
+        onClick={requestClose}
+        aria-hidden="true"
+      />
+      <div
+        className="modal-viewport-stage"
+        style={stageStyle}
+        onClick={requestClose}
       >
-        {title && (
-          <div className="modal-header">
-            <h2 className="modal-title">{title}</h2>
-            <button
-              type="button"
-              className="modal-close-btn"
-              onClick={requestClose}
-              aria-label="ปิด"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        )}
-        {children(requestClose)}
+        <div
+          className={`modal-sheet ${isOpen ? 'open' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title || 'หน้าต่างโต้ตอบ'}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {title && (
+            <div className="modal-header">
+              <h2 className="modal-title">{title}</h2>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={requestClose}
+                aria-label="ปิด"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          )}
+          {children(requestClose)}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -183,6 +193,8 @@ export function AddTextModal({
                 onChange={(e) => setValue(e.target.value)}
                 autoComplete="off"
                 autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
               />
             </div>
           </div>
@@ -234,6 +246,8 @@ export function AddFlavorModal({ onConfirm, onClose }: AddFlavorModalProps) {
                 onChange={(e) => setFlavor(e.target.value)}
                 autoComplete="off"
                 autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
               />
             </div>
             <div className="form-field">
@@ -309,12 +323,16 @@ export function AddTasterModal({
               <label className="form-field-label">ชื่อผู้ชิม</label>
               <input
                 type="text"
+                name="chim_taster_nick"
                 className="text-input"
                 placeholder="เช่น พี่โม, จิน, ต้น..."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                autoComplete="off"
+                autoComplete="nope"
                 autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="done"
               />
             </div>
 
