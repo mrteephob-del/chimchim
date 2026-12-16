@@ -400,7 +400,7 @@ export function EntryForm({
                 className={`flavor-chip ${active ? 'selected' : ''} ${tasted ? 'tasted' : ''}`}
                 onClick={() => {
                   playTap();
-                  onSelectFlavor(flavor);
+                  onSelectFlavor(active ? '' : flavor);
                   if (missingSection === 'flavor') setMissingSection(null);
                 }}
               >

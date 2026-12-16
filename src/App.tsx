@@ -72,10 +72,8 @@ export default function App() {
   const [records, setRecords] = useState<TasteRecord[]>(initial.records);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('entry');
-  const [formProgress, setFormProgress] = useState<number>(33);
-  const [selectedFlavor, setSelectedFlavor] = useState<string>(
-    initial.config.flavors[0] ?? ''
-  );
+  const [formProgress, setFormProgress] = useState<number>(0);
+  const [selectedFlavor, setSelectedFlavor] = useState<string>('');
 
   // Interactive delight states
   const [darkMode, setDarkMode] = useState<boolean>(loadInitialDarkMode);
@@ -110,7 +108,7 @@ export default function App() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', darkMode ? '#0f172a' : '#ffffff');
+      metaTheme.setAttribute('content', darkMode ? '#1a111c' : '#fff5f8');
     }
   }, [darkMode]);
 
@@ -146,7 +144,7 @@ export default function App() {
       setConfig(loadedConfig);
       setRecords(loadedRecords);
       setSelectedFlavor((prev) =>
-        prev && loadedConfig.flavors.includes(prev) ? prev : (loadedConfig.flavors[0] ?? '')
+        prev && loadedConfig.flavors.includes(prev) ? prev : ''
       );
     });
     return () => {
@@ -240,6 +238,7 @@ export default function App() {
             );
           }
         } else {
+          setSelectedFlavor('');
           playFanfare();
           setConfettiKey(Date.now());
           showToast(
@@ -249,6 +248,7 @@ export default function App() {
           );
         }
       } else if (hitMilestone) {
+        setSelectedFlavor('');
         playFanfare();
         setConfettiKey(Date.now());
         showToast(
@@ -257,6 +257,7 @@ export default function App() {
           { undoRecordId: newRecord.id }
         );
       } else {
+        setSelectedFlavor('');
         playSave();
         showToast(
           `บันทึกแล้ว: ${payload.tasterName} — ${payload.flavor} (${payload.decision})`,
@@ -338,7 +339,6 @@ export default function App() {
         flavors: nextFlavors,
         flavorPrices: nextFlavorPrices,
       });
-      setSelectedFlavor(flavorName);
       setShowAddFlavor(false);
       showToast(
         `เพิ่มรสชาติ "${flavorName}"${priceOverride ? ` (${priceOverride} บาท)` : ''} แล้ว`,
@@ -381,8 +381,8 @@ export default function App() {
     async (updated: ProjectConfig) => {
       playSave();
       await persistConfig(updated);
-      if (!updated.flavors.includes(selectedFlavor)) {
-        setSelectedFlavor(updated.flavors[0] ?? '');
+      if (selectedFlavor && !updated.flavors.includes(selectedFlavor)) {
+        setSelectedFlavor('');
       }
       setShowProjectSettings(false);
       showToast('บันทึกการตั้งค่าสินค้าและรอบการชิมแล้ว', 'success');
