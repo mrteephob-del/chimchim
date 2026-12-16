@@ -456,7 +456,7 @@ export function EntryForm({
                   </span>
                   <span>{taster.name}</span>
                   {taster.ageRange && (
-                    <span style={{ opacity: 0.72, fontSize: 11 }}>{taster.ageRange}</span>
+                    <span style={{ opacity: 0.78, fontSize: 12 }}>{taster.ageRange}</span>
                   )}
                 </button>
               );
@@ -473,7 +473,7 @@ export function EntryForm({
                 });
               }}
             >
-              <Plus size={14} />
+              <Plus size={17} />
               <span>เพิ่มชื่อ</span>
             </button>
           </div>
