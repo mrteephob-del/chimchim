@@ -82,6 +82,7 @@ export function KioskMode({
   const [reason, setReason] = useState('');
   const [lastCustomerName, setLastCustomerName] = useState('');
   const [kioskRevealed, setKioskRevealed] = useState(false);
+  const [guestRevealedMap, setGuestRevealedMap] = useState<Record<string, boolean>>({});
 
   // Guest mode accumulated records & QR code
   const [guestRecords, setGuestRecords] = useState<TasteRecord[]>([]);
@@ -97,6 +98,8 @@ export function KioskMode({
   const isBlind = Boolean(config.blindMode);
   const activePrice = getEffectiveFlavorPrice(config, flavor);
   const displayFlavor = isBlind ? getBlindSampleCode(config.flavors, flavor) : flavor;
+  const isMultiFlavorGuest = isGuest && config.flavors.length >= 2;
+  const currentFlavorIndex = Math.max(0, config.flavors.indexOf(flavor));
 
   const guestTastedSet = useMemo(
     () => new Set(guestRecords.map((r) => r.flavor)),
@@ -159,6 +162,7 @@ export function KioskMode({
     setDeliciousnessScore(0);
     setReason('');
     setKioskRevealed(false);
+    setGuestRevealedMap({});
     setGuestRecords([]);
     setResponseQrUrl('');
     setResponseQrCodeText('');
@@ -166,16 +170,11 @@ export function KioskMode({
     setStep(1);
   };
 
-  const handleGuestTasteNextFlavor = () => {
-    const nextFlavor = remainingGuestFlavors[0];
-    if (!nextFlavor) return;
-    playTap();
-    setFlavor(nextFlavor);
-    setPreference('');
-    setDeliciousnessScore(0);
-    setReason('');
-    setKioskRevealed(false);
-    setStep(2);
+  const handleFinishEarlyToQr = () => {
+    if (guestRecords.length === 0) return;
+    playFanfare();
+    onCelebrateReveal?.();
+    setStep('thanks');
   };
 
   // Auto-reset timer on Thank You screen (staff mode only, when NOT blind)
@@ -286,8 +285,10 @@ export function KioskMode({
 
     if (isGuest) {
       const now = Date.now();
+      // Short unique ID keeps multi-flavor QR codes compact and fast to scan
+      const compactId = `g${now.toString(36).slice(-5)}${Math.random().toString(36).slice(2, 5)}`;
       const rec: TasteRecord = {
-        id: generateId(),
+        id: compactId || generateId(),
         flavor,
         brand: config.brand,
         originCountry: config.originCountry,
@@ -302,20 +303,46 @@ export function KioskMode({
         createdAt: now,
         updatedAt: now,
       };
-      setGuestRecords((prev) => [...prev.filter((x) => x.flavor !== flavor), rec]);
+      const updatedRecords = [...guestRecords.filter((x) => x.flavor !== flavor), rec];
+      setGuestRecords(updatedRecords);
+
+      // If there are remaining untasted flavors, move straight to the next flavor BEFORE showing the final QR
+      const nextTastedSet = new Set(updatedRecords.map((r) => r.flavor));
+      const nextUntasted = config.flavors.find((f) => !nextTastedSet.has(f));
+
+      if (nextUntasted) {
+        const nextDisplay = isBlind
+          ? getBlindSampleCode(config.flavors, nextUntasted)
+          : nextUntasted;
+        playSave();
+        setFlavor(nextUntasted);
+        setPreference('');
+        setDeliciousnessScore(0);
+        setReason('');
+        setStep(2);
+        onToastSuccess?.(
+          `บันทึก "${displayFlavor}" แล้ว (${updatedRecords.length}/${config.flavors.length}) → ต่อไปชิม "${nextDisplay}"`
+        );
+        return;
+      }
+
+      // All flavors completed — celebrate and show combined QR code!
       onCelebrateReveal?.();
-    } else {
-      onSaveRecord?.({
-        flavor,
-        gender: gender || 'ช',
-        ageRange,
-        tasterName: cleanName,
-        preference,
-        deliciousnessScore,
-        decision,
-        reason: reason.trim(),
-      });
+      window.setTimeout(() => playFanfare(), 160);
+      setStep('thanks');
+      return;
     }
+
+    onSaveRecord?.({
+      flavor,
+      gender: gender || 'ช',
+      ageRange,
+      tasterName: cleanName,
+      preference,
+      deliciousnessScore,
+      decision,
+      reason: reason.trim(),
+    });
 
     window.setTimeout(() => playFanfare(), 160);
     setStep('thanks');
@@ -373,7 +400,11 @@ export function KioskMode({
           {isGuest ? (
             <span className="guest-mode-pill">
               <QrCode size={12} />
-              <span>ชิมชิม</span>
+              <span>
+                {isMultiFlavorGuest && step !== 'thanks'
+                  ? `รสที่ ${currentFlavorIndex + 1}/${config.flavors.length}`
+                  : 'ชิมชิม'}
+              </span>
             </span>
           ) : (
             <button
@@ -566,9 +597,13 @@ export function KioskMode({
           )}
 
           {step === 2 && (
-            <div key="step-2" className="kiosk-step-view centered">
+            <div key={`step-2-${flavor}`} className="kiosk-step-view centered">
               <div className="kiosk-hero-heading center">
-                <div className="kiosk-step-kicker">ขั้นตอน 2 / 4</div>
+                <div className="kiosk-step-kicker">
+                  {isMultiFlavorGuest
+                    ? `รสที่ ${currentFlavorIndex + 1} / ${config.flavors.length} · ขั้นตอน 2 / 4`
+                    : 'ขั้นตอน 2 / 4'}
+                </div>
                 <h2 className="kiosk-question">
                   ชิม &ldquo;{displayFlavor}&rdquo; แล้วอร่อยแค่ไหนครับ?
                 </h2>
@@ -642,6 +677,16 @@ export function KioskMode({
                   <ArrowRight size={18} />
                 </button>
               </div>
+
+              {isMultiFlavorGuest && guestRecords.length > 0 && (
+                <button
+                  type="button"
+                  className="kiosk-finish-early-btn"
+                  onClick={handleFinishEarlyToQr}
+                >
+                  ส่งผลเท่าที่ชิมแล้วตอนนี้ ({guestRecords.length}/{config.flavors.length} รส) →
+                </button>
+              )}
             </div>
           )}
 
@@ -812,32 +857,56 @@ export function KioskMode({
                   )}
 
                   {isBlind && (
-                    <div style={{ width: '100%', maxWidth: 300 }}>
-                      <button
-                        type="button"
-                        className={`flip-card kiosk-single-flip ${kioskRevealed ? 'flipped' : ''}`}
-                        style={{ height: 142 }}
-                        onClick={handleFlipKioskReveal}
-                      >
-                        <div className="flip-card-inner">
-                          <div className="flip-face flip-front">
-                            <span className="flip-front-emoji">🙈</span>
-                            <span className="flip-front-code">{displayFlavor}</span>
-                            <span className="flip-front-tap">
-                              <Eye size={13} />
-                              แตะเพื่อพลิกเฉลย!
-                            </span>
-                          </div>
-                          <div className="flip-face flip-back">
-                            <span className="flip-back-code">{displayFlavor} คือ</span>
-                            <span className="flip-back-flavor">{flavor}</span>
-                            <div className="flip-back-meta">
-                              {config.brand && <span>{config.brand}</span>}
-                              {activePrice && <span>{activePrice} บาท</span>}
+                    <div
+                      className="reveal-cards-grid"
+                      style={{
+                        width: '100%',
+                        maxWidth: guestRecords.length === 1 ? 260 : 380,
+                        gridTemplateColumns:
+                          guestRecords.length === 1 ? '1fr' : 'repeat(2, 1fr)',
+                      }}
+                    >
+                      {guestRecords.map((rec) => {
+                        const code = getBlindSampleCode(config.flavors, rec.flavor);
+                        const flipped = Boolean(guestRevealedMap[rec.flavor]);
+                        const recPrice = getEffectiveFlavorPrice(config, rec.flavor);
+                        return (
+                          <button
+                            key={rec.flavor}
+                            type="button"
+                            className={`flip-card ${flipped ? 'flipped' : ''}`}
+                            style={{ height: 132 }}
+                            onClick={() => {
+                              playCardFlip();
+                              if (!flipped) onCelebrateReveal?.();
+                              setGuestRevealedMap((prev) => ({
+                                ...prev,
+                                [rec.flavor]: !prev[rec.flavor],
+                              }));
+                            }}
+                          >
+                            <div className="flip-card-inner">
+                              <div className="flip-face flip-front">
+                                <span className="flip-front-emoji" style={{ fontSize: 26 }}>🙈</span>
+                                <span className="flip-front-code" style={{ fontSize: 15 }}>{code}</span>
+                                <span className="flip-front-tap">
+                                  <Eye size={12} />
+                                  แตะเฉลย
+                                </span>
+                              </div>
+                              <div className="flip-face flip-back">
+                                <span className="flip-back-code">{code} คือ</span>
+                                <span className="flip-back-flavor" style={{ fontSize: 15 }}>{rec.flavor}</span>
+                                {recPrice && (
+                                  <div className="flip-back-meta">
+                                    <span>{recPrice} บาท</span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      </button>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -847,10 +916,19 @@ export function KioskMode({
                         type="button"
                         className="save-btn ready-buy ripple-btn"
                         style={{ minHeight: 48 }}
-                        onClick={handleGuestTasteNextFlavor}
+                        onClick={() => {
+                          const next = remainingGuestFlavors[0];
+                          if (!next) return;
+                          playTap();
+                          setFlavor(next);
+                          setPreference('');
+                          setDeliciousnessScore(0);
+                          setReason('');
+                          setStep(2);
+                        }}
                       >
                         <span>
-                          ชิมรสชาติถัดไป (เหลือ {remainingGuestFlavors.length} รส)
+                          ชิมรสชาติที่เหลือ ({remainingGuestFlavors.length} รส)
                         </span>
                         <ArrowRight size={18} />
                       </button>

@@ -3775,6 +3775,23 @@ button {
   margin-top: 6px;
 }
 
+.kiosk-finish-early-btn {
+  align-self: center;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.kiosk-finish-early-btn:active {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
 /* Live Camera QR Scanner Viewfinder */
 .scanner-viewport {
   position: relative;

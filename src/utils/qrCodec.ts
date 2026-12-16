@@ -242,7 +242,7 @@ export async function generateQrDataUrl(text: string, width = 340): Promise<stri
   return QRCode.toDataURL(text, {
     width,
     margin: 2,
-    errorCorrectionLevel: 'M',
+    errorCorrectionLevel: 'L',
     color: {
       dark: '#0f172a',
       light: '#ffffff',
