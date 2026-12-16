@@ -1704,7 +1704,7 @@ button {
 .toast-container {
   position: fixed;
   left: 50%;
-  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%);
   width: calc(100% - 28px);
   max-width: 490px;
@@ -4261,7 +4261,7 @@ button {
 @keyframes toastSpring {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.94);
+    transform: translateY(-18px) scale(0.94);
   }
   to {
     opacity: 1;
