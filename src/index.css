@@ -96,6 +96,13 @@ button {
   padding: 0;
   color: inherit;
   touch-action: manipulation;
+  transition: transform 0.28s var(--ease-spring), background-color 0.26s ease,
+    border-color 0.26s ease, color 0.22s ease, box-shadow 0.28s var(--ease-smooth),
+    opacity 0.22s ease;
+}
+
+button:active {
+  transition-duration: 0.1s;
 }
 
 /* App shell */
@@ -1127,17 +1134,60 @@ button {
   animation: chipPop 0.24s var(--ease-spring);
 }
 
-/* Preference buttons (ชอบ / เฉยๆ / ไม่ชอบ) */
+/* Preference buttons (ชอบ / เฉยๆ / ไม่ชอบ) + Fluid Glider */
 .pref-row {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
+.pref-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 16px) / 3);
+  height: 100%;
+  border-radius: 15px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  border: 2px solid transparent;
+  transition: transform 0.44s cubic-bezier(0.34, 1.32, 0.64, 1), opacity 0.26s ease,
+    background-color 0.36s ease, border-color 0.36s ease, box-shadow 0.36s ease;
+  will-change: transform, opacity;
+}
+
+.pref-glider.like {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #10b981;
+  box-shadow: 0 5px 14px rgba(16, 185, 129, 0.22);
+}
+
+.pref-glider.neutral {
+  opacity: 1;
+  transform: translate3d(calc(100% + 8px), 0, 0);
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+  box-shadow: 0 5px 14px rgba(245, 158, 11, 0.22);
+}
+
+.pref-glider.dislike {
+  opacity: 1;
+  transform: translate3d(calc(200% + 16px), 0, 0);
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: #f97316;
+  box-shadow: 0 5px 14px rgba(249, 115, 22, 0.22);
+}
+
 .pref-btn {
+  position: relative;
+  z-index: 2;
   min-height: 48px;
   padding: 6px 6px;
-  border-radius: 13px;
+  border-radius: 15px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text-secondary);
@@ -1147,12 +1197,25 @@ button {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  transition: transform 0.16s var(--ease-spring), background 0.18s ease,
-    border-color 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
+  transition: transform 0.26s var(--ease-spring), background-color 0.28s ease,
+    border-color 0.28s ease, box-shadow 0.28s ease, color 0.24s ease;
+}
+
+.pref-btn svg {
+  transition: transform 0.34s var(--ease-spring);
 }
 
 .pref-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.93);
+}
+
+.pref-row.has-glider .pref-btn.selected-like,
+.pref-row.has-glider .pref-btn.selected-neutral,
+.pref-row.has-glider .pref-btn.selected-dislike {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  animation: none;
 }
 
 .pref-btn.selected-like {
@@ -1160,7 +1223,10 @@ button {
   border-color: #10b981;
   color: #047857;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-  animation: chipPop 0.26s var(--ease-spring);
+}
+
+.pref-btn.selected-like svg {
+  transform: scale(1.18) rotate(-10deg);
 }
 
 .pref-btn.selected-neutral {
@@ -1168,7 +1234,10 @@ button {
   border-color: #f59e0b;
   color: #b45309;
   box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
-  animation: chipPop 0.26s var(--ease-spring);
+}
+
+.pref-btn.selected-neutral svg {
+  transform: scale(1.16);
 }
 
 .pref-btn.selected-dislike {
@@ -1176,7 +1245,10 @@ button {
   border-color: #f97316;
   color: #c2410c;
   box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);
-  animation: chipPop 0.26s var(--ease-spring);
+}
+
+.pref-btn.selected-dislike svg {
+  transform: scale(1.18) rotate(10deg);
 }
 
 .toggle-small-btn {
@@ -1695,13 +1767,39 @@ button {
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   border-top: 1.5px solid rgba(252, 225, 236, 0.92);
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
   box-shadow: 0 -8px 24px rgba(236, 72, 153, 0.08);
 }
 
+.bottom-nav-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.nav-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 10px) / 2);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pink-gradient);
+  box-shadow: 0 6px 18px rgba(244, 63, 142, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
+  z-index: 1;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.44s cubic-bezier(0.34, 1.32, 0.64, 1), box-shadow 0.32s ease;
+  will-change: transform;
+}
+
+.nav-glider.right {
+  transform: translate3d(calc(100% + 10px), 0, 0);
+}
+
 .nav-tab {
+  position: relative;
+  z-index: 2;
   min-height: 50px;
   border-radius: 999px;
   display: flex;
@@ -1711,8 +1809,11 @@ button {
   font-size: 14px;
   font-weight: 700;
   color: var(--text-muted);
-  transition: transform 0.15s var(--ease-spring), background 0.2s ease, color 0.18s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.24s var(--ease-spring), color 0.26s ease;
+}
+
+.nav-tab svg {
+  transition: transform 0.34s var(--ease-spring);
 }
 
 .nav-tab:active {
@@ -1720,9 +1821,13 @@ button {
 }
 
 .nav-tab.active {
-  background: var(--pink-gradient);
+  background: transparent;
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(244, 63, 142, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+}
+
+.nav-tab.active svg {
+  transform: scale(1.1);
 }
 
 .nav-badge {
@@ -2698,8 +2803,35 @@ button {
 }
 
 :root[data-theme='dark'] .nav-tab.active {
-  background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
+  background: transparent;
   color: #ffffff;
+}
+
+:root[data-theme='dark'] .nav-glider {
+  background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
+  box-shadow: 0 6px 18px rgba(219, 39, 119, 0.4);
+}
+
+:root[data-theme='dark'] .pref-glider.like {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+}
+
+:root[data-theme='dark'] .pref-glider.neutral {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #f59e0b;
+}
+
+:root[data-theme='dark'] .pref-glider.dislike {
+  background: rgba(249, 115, 22, 0.22);
+  border-color: #f97316;
+}
+
+:root[data-theme='dark'] .pref-row.has-glider .pref-btn.selected-like,
+:root[data-theme='dark'] .pref-row.has-glider .pref-btn.selected-neutral,
+:root[data-theme='dark'] .pref-row.has-glider .pref-btn.selected-dislike {
+  background: transparent;
+  border-color: transparent;
 }
 
 :root[data-theme='dark'] .nav-badge {
@@ -4468,6 +4600,192 @@ button {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* Universal Smooth Button Micro-Animations & Tactile Spring Polish */
+.recent-chip,
+.flavor-chip,
+.add-chip-btn,
+.quick-tag,
+.pin-taster-btn,
+.voice-mic-btn,
+.filter-pill,
+.option-chip,
+.manage-chip,
+.age-btn,
+.gender-btn,
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.save-btn,
+.export-btn,
+.header-tool-btn,
+.icon-action-btn,
+.modal-close-btn,
+.modal-add-icon-btn,
+.summary-share-btn,
+.clear-all-btn,
+.flow-pill,
+.toggle-small-btn {
+  will-change: transform;
+  transition: transform 0.32s var(--ease-spring), background-color 0.28s ease,
+    border-color 0.28s ease, color 0.24s ease, box-shadow 0.32s var(--ease-smooth),
+    opacity 0.22s ease;
+}
+
+.recent-chip svg,
+.flavor-chip svg,
+.add-chip-btn svg,
+.quick-tag svg,
+.pin-taster-btn svg,
+.voice-mic-btn svg,
+.decision-card svg,
+.save-btn svg,
+.header-tool-btn svg,
+.export-btn svg,
+.icon-action-btn svg,
+.modal-close-btn svg,
+.summary-share-btn svg,
+.clear-all-btn svg {
+  transition: transform 0.34s var(--ease-spring);
+}
+
+/* Smooth hover lift (pointer devices) */
+@media (hover: hover) {
+  .recent-chip:hover,
+  .flavor-chip:hover,
+  .add-chip-btn:hover,
+  .quick-tag:hover,
+  .pin-taster-btn:hover,
+  .voice-mic-btn:hover,
+  .filter-pill:hover,
+  .age-btn:hover,
+  .gender-btn:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .btn-danger:hover,
+  .summary-share-btn:hover,
+  .clear-all-btn:hover,
+  .header-tool-btn:hover,
+  .icon-action-btn:hover {
+    transform: translateY(-1.5px);
+  }
+
+  .header-tool-btn.settings:hover svg {
+    transform: rotate(65deg);
+  }
+
+  .add-chip-btn:hover svg,
+  .recent-chip.add-taster:hover svg,
+  .quick-tag.add-tag:hover svg {
+    transform: rotate(90deg) scale(1.1);
+  }
+}
+
+/* Plush tactile press squish across all buttons */
+.recent-chip:active,
+.flavor-chip:active,
+.add-chip-btn:active,
+.quick-tag:active,
+.pin-taster-btn:active,
+.voice-mic-btn:active,
+.filter-pill:active,
+.age-btn:active,
+.gender-btn:active,
+.flow-pill:active,
+.toggle-small-btn:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-danger:active,
+.save-btn:active,
+.summary-share-btn:active,
+.clear-all-btn:active {
+  transform: scale(0.955);
+  transition-duration: 0.1s;
+}
+
+.header-tool-btn:active,
+.icon-action-btn:active,
+.modal-close-btn:active,
+.modal-add-icon-btn:active {
+  transform: scale(0.88);
+  transition-duration: 0.1s;
+}
+
+.header-tool-btn.settings:active svg {
+  transform: rotate(90deg);
+}
+
+/* Decision hero cards: smooth bloom + playful icon tilt + sheen */
+.decision-card {
+  will-change: transform;
+  transition: transform 0.34s var(--ease-spring), background-color 0.32s ease,
+    border-color 0.32s ease, box-shadow 0.34s var(--ease-smooth), color 0.24s ease;
+}
+
+.decision-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-22deg);
+  pointer-events: none;
+  transition: left 0.65s var(--ease-smooth);
+}
+
+.decision-card.selected::before {
+  left: 145%;
+}
+
+.decision-card.selected svg {
+  transform: scale(1.18) rotate(-8deg);
+}
+
+.decision-card.nobuy.selected svg {
+  transform: scale(1.18) rotate(8deg);
+}
+
+/* Primary Save button: smooth glossy shimmer sweep when ready */
+.save-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-22deg);
+  pointer-events: none;
+}
+
+.save-btn.ready-buy::before,
+.save-btn.ready-nobuy::before {
+  animation: goldShimmer 3.2s ease-in-out infinite;
+}
+
+.save-btn:active svg {
+  transform: scale(1.14);
+}
+
+/* Smooth step pill number morph */
+.flow-pill-num {
+  transition: transform 0.34s var(--ease-spring), background 0.32s ease, color 0.24s ease;
+}
+
+.flow-pill.done .flow-pill-num {
+  animation: chipPop 0.36s var(--ease-spring);
+}
+
+/* Selected pin icon wiggle */
+.pin-taster-btn.active svg {
+  transform: rotate(-28deg) scale(1.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -444,7 +444,19 @@ export function EntryForm({
           <span className="section-sub">แตะซ้ำเพื่อยกเลิก</span>
         </div>
 
-        <div className="pref-row" style={{ marginBottom: 12 }}>
+        <div className="pref-row has-glider" style={{ marginBottom: 12 }}>
+          <div
+            className={`pref-glider ${
+              preference === 'ชอบ'
+                ? 'like'
+                : preference === 'เฉยๆ'
+                  ? 'neutral'
+                  : preference === 'ไม่ชอบ'
+                    ? 'dislike'
+                    : ''
+            }`}
+            aria-hidden="true"
+          />
           <button
             type="button"
             className={`pref-btn ${preference === 'ชอบ' ? 'selected-like' : ''}`}
