@@ -2,7 +2,7 @@ import {
   Calendar,
   FileSpreadsheet,
   Moon,
-  Pencil,
+  Settings2,
   Sun,
   Volume2,
   VolumeX,
@@ -46,7 +46,6 @@ export function Header({
           <div className="header-title-wrap">
             <div className="header-title-line">
               <h1 className="header-title">ผลการทดลองชิม</h1>
-              <Pencil size={13} className="header-edit-icon" />
             </div>
             <div className="header-meta">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -62,6 +61,16 @@ export function Header({
         </button>
 
         <div className="header-right-tools">
+          <button
+            type="button"
+            className="header-tool-btn settings"
+            onClick={onEditProject}
+            aria-label="ตั้งค่าสินค้าและรอบการชิม"
+            title="ตั้งค่า"
+          >
+            <Settings2 size={16} />
+          </button>
+
           <button
             type="button"
             className={`header-tool-btn ${soundOn ? 'active' : ''}`}
@@ -88,7 +97,7 @@ export function Header({
             onClick={onExportExcel}
             aria-label="ส่งออกไฟล์ Excel"
           >
-            <FileSpreadsheet size={17} />
+            <FileSpreadsheet size={16} />
             <span className="export-btn-label">Excel</span>
             <span key={recordCount} className="export-count-badge">
               {recordCount}

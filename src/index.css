@@ -2239,13 +2239,24 @@ button {
   }
 
   .header-title {
-    font-size: 15px;
+    font-size: 14px;
+  }
+
+  .header-right-tools {
+    gap: 4px;
+  }
+
+  .header-tool-btn {
+    width: 33px;
+    height: 33px;
+    border-radius: 10px;
   }
 
   .export-btn {
     padding: 8px 10px;
     font-size: 12px;
     gap: 5px;
+    min-height: 36px;
   }
 }
 
@@ -2278,6 +2289,16 @@ button {
 .header-tool-btn.active {
   color: var(--text-primary);
   border-color: var(--border-strong);
+}
+
+.header-tool-btn.settings {
+  background: var(--pink-50);
+  border-color: var(--pink-200);
+  color: var(--pink-600);
+}
+
+.header-tool-btn.settings:hover {
+  background: var(--pink-100);
 }
 
 /* Tactile Press Ripple Effect */

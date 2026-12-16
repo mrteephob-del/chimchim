@@ -22,12 +22,6 @@ import {
   findWinningFlavor,
   getTopReasons,
 } from './summaryCard';
-import {
-  buildSetupQrUrl,
-  decodeResponseQr,
-  decodeSetupFromHash,
-  encodeResponseQr,
-} from './qrCodec';
 
 function makeRecord(overrides: Partial<TasteRecord> & { id: string }): TasteRecord {
   return {
@@ -263,54 +257,5 @@ describe('storage helpers', () => {
     expect(ws['Q2'].v).toBe('เฉลี่ยอร่อย');
     expect(ws['Q3'].f).toBe('IFERROR(AVERAGEIFS($H$3:$H$4, $A$3:$A$4, L3), 0)');
     expect(ws['Q3'].v).toBe(4);
-  });
-
-  it('round-trips QR setup URLs and multi-flavor customer response QR codes with Thai text', () => {
-    const cfg: ProjectConfig = {
-      ...createDefaultConfig(),
-      brand: 'พาลโด',
-      originCountry: 'เกาหลี',
-      testDate: '2026-12-16',
-      flavors: ['รสเผ็ดเกาหลี', 'รสชีส'],
-      flavorPrices: { รสเผ็ดเกาหลี: '45', รสชีส: '52' },
-      blindMode: true,
-    };
-
-    const url = buildSetupQrUrl(cfg, 'https://mrteephob-del.github.io/chimchim/');
-    const hash = url.slice(url.indexOf('#'));
-    const decodedCfg = decodeSetupFromHash(hash);
-    expect(decodedCfg).not.toBeNull();
-    expect(decodedCfg?.brand).toBe('พาลโด');
-    expect(decodedCfg?.originCountry).toBe('เกาหลี');
-    expect(decodedCfg?.flavors).toEqual(['รสเผ็ดเกาหลี', 'รสชีส']);
-    expect(decodedCfg?.flavorPrices).toEqual({ รสเผ็ดเกาหลี: '45', รสชีส: '52' });
-    expect(decodedCfg?.blindMode).toBe(true);
-
-    const recs: TasteRecord[] = [
-      makeRecord({ id: 'r1', flavor: 'รสเผ็ดเกาหลี', tasterName: 'พี่โม', gender: 'ญ', ageRange: '20-29', preference: 'ชอบ', deliciousnessScore: 5, decision: 'ซื้อ', reason: 'เส้นนุ่ม, เข้มข้น' }),
-      makeRecord({ id: 'r2', flavor: 'รสชีส', tasterName: 'พี่โม', gender: 'ญ', ageRange: '20-29', preference: 'เฉยๆ', deliciousnessScore: 3, decision: 'ไม่ซื้อ', reason: 'แพงไป' }),
-    ];
-
-    const qrCodeText = encodeResponseQr(recs);
-    expect(qrCodeText.startsWith('CHIM2:')).toBe(true);
-
-    // Works even when pasted inside a LINE message with surrounding Thai text
-    const decodedRecs = decodeResponseQr(`ส่งผลชิมครับ\n${qrCodeText}\nขอบคุณครับ`);
-    expect(decodedRecs).toHaveLength(2);
-    expect(decodedRecs?.[0]).toMatchObject({
-      id: 'r1',
-      flavor: 'รสเผ็ดเกาหลี',
-      tasterName: 'พี่โม',
-      preference: 'ชอบ',
-      deliciousnessScore: 5,
-      decision: 'ซื้อ',
-    });
-    expect(decodedRecs?.[1]).toMatchObject({
-      id: 'r2',
-      flavor: 'รสชีส',
-      preference: 'เฉยๆ',
-      deliciousnessScore: 3,
-      decision: 'ไม่ซื้อ',
-    });
   });
 });

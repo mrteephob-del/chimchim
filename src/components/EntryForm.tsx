@@ -7,9 +7,6 @@ import {
   MicOff,
   Pin,
   Plus,
-  QrCode,
-  ScanLine,
-  Settings2,
   ShoppingBag,
   ThumbsDown,
   ThumbsUp,
@@ -49,9 +46,6 @@ interface EntryFormProps {
   recentTasters: RecentTaster[];
   selectedFlavor: string;
   onSelectFlavor: (flavor: string) => void;
-  onOpenProjectSettings: () => void;
-  onOpenSetupQr: () => void;
-  onOpenScanQr: () => void;
   onOpenAddFlavor: () => void;
   onOpenAddTaster: (draft: { name: string; gender: Gender | ''; ageRange: AgeRange }) => void;
   onOpenAddQuickTag: () => void;
@@ -81,9 +75,6 @@ export function EntryForm({
   recentTasters,
   selectedFlavor,
   onSelectFlavor,
-  onOpenProjectSettings,
-  onOpenSetupQr,
-  onOpenScanQr,
   onOpenAddFlavor,
   onOpenAddTaster,
   onOpenAddQuickTag,
@@ -110,7 +101,6 @@ export function EntryForm({
   const reasonRef = useRef<HTMLElement>(null);
   const decisionRef = useRef<HTMLElement>(null);
 
-  const hasProductMeta = Boolean(config.brand || config.originCountry);
   const activeFlavorPrice = getEffectiveFlavorPrice(config, selectedFlavor);
   const activeDisplayFlavor = selectedFlavor || '';
 
@@ -255,60 +245,6 @@ export function EntryForm({
         handleSave();
       }}
     >
-      {/* Compact Session Tools & QR Bar */}
-      <section className="section-card toolbar-strip-card">
-        <div className="sample-strip-top compact-top">
-          <div className="product-bar-summary">
-            {hasProductMeta ? (
-              <>
-                {config.brand && <span className="product-summary-pill">{config.brand}</span>}
-                {config.originCountry && (
-                  <span className="product-summary-pill">{config.originCountry}</span>
-                )}
-              </>
-            ) : (
-              <span className="product-summary-empty">ตั้งค่าแบรนด์ · ประเทศ · ราคา</span>
-            )}
-          </div>
-          <div className="sample-strip-actions">
-            <button
-              type="button"
-              className="product-bar-action"
-              onClick={onOpenProjectSettings}
-              aria-label="ตั้งค่าสินค้า"
-            >
-              <Settings2 size={13} />
-              <span>ตั้งค่า</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="qr-quick-bar">
-          <button
-            type="button"
-            className="qr-quick-btn ripple-btn"
-            onClick={() => {
-              playTap();
-              onOpenSetupQr();
-            }}
-          >
-            <QrCode size={15} />
-            <span>สร้าง QR ให้ผู้ชิมสแกน</span>
-          </button>
-          <button
-            type="button"
-            className="qr-quick-btn scan ripple-btn"
-            onClick={() => {
-              playTap();
-              onOpenScanQr();
-            }}
-          >
-            <ScanLine size={15} />
-            <span>สแกนรับผล</span>
-          </button>
-        </div>
-      </section>
-
       {/* 5-Step Flow Overview Pills (Tap to jump) */}
       <nav className="flow-stepper" aria-label="ลำดับการบันทึกผลชิม">
         <button
@@ -436,6 +372,10 @@ export function EntryForm({
               {step2Done ? <Check size={13} strokeWidth={3} /> : '2'}
             </span>
             <span className="section-label">เลือกรสชาติ</span>
+            {config.brand && <span className="product-summary-pill">{config.brand}</span>}
+            {config.originCountry && (
+              <span className="product-summary-pill">{config.originCountry}</span>
+            )}
           </div>
           {tasterName.trim() && tastedInConfiguredCount > 0 ? (
             <span key={tastedInConfiguredCount} className="taster-progress-pill">

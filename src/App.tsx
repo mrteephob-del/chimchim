@@ -3,7 +3,6 @@ import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { ConfettiCanvas } from './components/ConfettiCanvas';
 import { EntryForm, type EntryFormPayload } from './components/EntryForm';
 import { Header } from './components/Header';
-import { KioskMode } from './components/KioskMode';
 import {
   AddFlavorModal,
   AddTasterModal,
@@ -13,11 +12,6 @@ import {
   ProjectSettingsModal,
   ShareSummaryModal,
 } from './components/Modals';
-import {
-  ScanResponseModal,
-  ShareSetupQrModal,
-  type ImportRecordsResult,
-} from './components/QrModals';
 import { SummaryTab } from './components/SummaryTab';
 import { Toast, type ToastState } from './components/Toast';
 import {
@@ -43,7 +37,6 @@ import {
   type TasteRecord,
 } from './types';
 import { exportTasteTestExcel } from './utils/excelExport';
-import { decodeSetupFromHash } from './utils/qrCodec';
 import {
   isSoundEnabled,
   playDelete,
@@ -89,23 +82,6 @@ export default function App() {
   const [soundOn, setSoundOn] = useState<boolean>(isSoundEnabled);
   const [confettiKey, setConfettiKey] = useState<number>(0);
   const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
-  const [showSetupQr, setShowSetupQr] = useState<boolean>(false);
-  const [showScanQr, setShowScanQr] = useState<boolean>(false);
-  const [guestConfig, setGuestConfig] = useState<ProjectConfig | null>(() =>
-    typeof window !== 'undefined' ? decodeSetupFromHash(window.location.hash) : null
-  );
-
-  const recordsRef = useRef<TasteRecord[]>(records);
-  recordsRef.current = records;
-
-  // Listen for QR setup URL hash changes (#q=...)
-  useEffect(() => {
-    const syncHash = () => {
-      setGuestConfig(decodeSetupFromHash(window.location.hash));
-    };
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
 
   // Modal states
   const [showProjectSettings, setShowProjectSettings] = useState(false);
@@ -292,34 +268,6 @@ export default function App() {
     [config, records, showToast]
   );
 
-  const handleImportQrRecords = useCallback(
-    (incoming: TasteRecord[]): ImportRecordsResult => {
-      const existingIds = new Set(recordsRef.current.map((r) => r.id));
-      const fresh = incoming.filter((r) => !existingIds.has(r.id));
-      const duplicateCount = incoming.length - fresh.length;
-      const tasterName = incoming[0]?.tasterName || 'ผู้ชิม';
-
-      if (fresh.length > 0) {
-        const merged = [...fresh, ...recordsRef.current].sort(
-          (a, b) => b.createdAt - a.createdAt
-        );
-        recordsRef.current = merged;
-        setRecords(merged);
-        fresh.forEach((rec) => {
-          saveRecord(rec).catch(() => {});
-        });
-        setConfettiKey(Date.now());
-      }
-
-      return {
-        addedCount: fresh.length,
-        duplicateCount,
-        tasterName,
-      };
-    },
-    []
-  );
-
   const handleUndoRecord = useCallback(
     async (recordId: string) => {
       playDelete();
@@ -499,25 +447,6 @@ export default function App() {
     }
   }, [records, summaryRows, config, showToast]);
 
-  // If opened from a customer Setup QR link (#q=...), show dedicated Guest QR Kiosk immediately
-  if (guestConfig) {
-    return (
-      <div className="app-shell">
-        <KioskMode
-          mode="guest"
-          config={guestConfig}
-          recentTasters={[]}
-          initialFlavor={guestConfig.flavors[0] ?? ''}
-          onCelebrateReveal={() => setConfettiKey(Date.now())}
-          onToastError={(msg) => showToast(msg, 'error')}
-          onToastSuccess={(msg) => showToast(msg, 'success')}
-        />
-        <Toast toast={toast} />
-        <ConfettiCanvas triggerKey={confettiKey} />
-      </div>
-    );
-  }
-
   return (
     <div className="app-shell">
       <Header
@@ -551,18 +480,6 @@ export default function App() {
             recentTasters={recentTasters}
             selectedFlavor={selectedFlavor}
             onSelectFlavor={setSelectedFlavor}
-            onOpenProjectSettings={() => {
-              playTap();
-              setShowProjectSettings(true);
-            }}
-            onOpenSetupQr={() => {
-              if (config.flavors.length === 0) {
-                showToast('กรุณาเพิ่มรสชาติอย่างน้อย 1 รสชาติก่อนสร้าง QR', 'error');
-                return;
-              }
-              setShowSetupQr(true);
-            }}
-            onOpenScanQr={() => setShowScanQr(true)}
             onOpenAddFlavor={() => {
               playTap();
               setShowAddFlavor(true);
@@ -668,25 +585,6 @@ export default function App() {
           onDownloadPng={handleDownloadSharePng}
           onCopyLine={handleCopyLineSummary}
           onClose={() => setShareImageUrl(null)}
-        />
-      )}
-
-      {showSetupQr && (
-        <ShareSetupQrModal
-          config={config}
-          onOpenScanner={() => setShowScanQr(true)}
-          onToastSuccess={(msg) => showToast(msg, 'success')}
-          onToastError={(msg) => showToast(msg, 'error')}
-          onClose={() => setShowSetupQr(false)}
-        />
-      )}
-
-      {showScanQr && (
-        <ScanResponseModal
-          onImportRecords={handleImportQrRecords}
-          onToastSuccess={(msg) => showToast(msg, 'success')}
-          onToastError={(msg) => showToast(msg, 'error')}
-          onClose={() => setShowScanQr(false)}
         />
       )}
     </div>
